@@ -19,13 +19,20 @@ export default class LayoutController {
 
   async loadUserData() {
     try {
-      // 1. Cargar nombre de usuario
       const session = await ApiClient.request('/session', 'GET');
+      
+      // REVISIÓN: Esto imprimirá en la consola (F12) los datos de Javier
+      console.log("DATOS DE SESIÓN:", session.user);
+
       if (session.user) {
         this.container.querySelector('#layout-user-name').textContent = session.user.name.split(' ')[0];
+        
+        // OPCIÓN NUCLEAR: Si es empleado, destruye los botones del menú para siempre
+        if (session.user.rol === 'empleado') {
+          this.container.querySelectorAll('.admin-only').forEach(el => el.remove());
+        }
       }
       
-      // 2. Cargar nombre de la empresa para la cabecera
       const empRes = await ApiClient.request('/empresa', 'GET');
       if (empRes.company) {
         this.container.querySelector('#layout-company-name').textContent = empRes.company.name;

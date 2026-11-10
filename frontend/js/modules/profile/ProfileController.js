@@ -27,6 +27,11 @@ export default class ProfileController {
           const avContainer = this.container.querySelector('#user-avatar-preview');
           avContainer.innerHTML = `<img src="${h(this.userData.avatar)}" alt="Avatar de usuario" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
         }
+
+        // OPCIÓN NUCLEAR PARA EL PERFIL: Destruye botones si es empleado
+        if (this.userData.rol === 'empleado') {
+           this.container.querySelectorAll('.admin-only').forEach(el => el.remove());
+        }
       }
 
       // 2. Obtener datos de la Empresa

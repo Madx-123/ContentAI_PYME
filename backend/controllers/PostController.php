@@ -3,15 +3,25 @@ require_once __DIR__ . '/../config/database.php';
 
 class PostController {
     
+    // NUEVO: Función auxiliar para obtener el ID de la empresa sin importar el rol
+    private function obtenerIdEmpresaActual($pdo, $idUsuario, $rol) {
+        if ($rol === 'empleado') {
+            $stmt = $pdo->prepare('SELECT id_empresa as id FROM usuarios WHERE id_usuario = ? LIMIT 1');
+        } else {
+            $stmt = $pdo->prepare('SELECT id FROM empresas WHERE id_usuario = ? LIMIT 1');
+        }
+        $stmt->execute([$idUsuario]);
+        return $stmt->fetch();
+    }
+
     public function obtenerPosts(): void {
         $this->verificarSesion();
         $idUsuario = (int) $_SESSION['id_usuario'];
+        $rol = $_SESSION['rol'] ?? 'admin';
 
         try {
             $pdo = Database::conectar();
-            $stmtEmp = $pdo->prepare('SELECT id FROM empresas WHERE id_usuario = ? LIMIT 1');
-            $stmtEmp->execute([$idUsuario]);
-            $empresa = $stmtEmp->fetch();
+            $empresa = $this->obtenerIdEmpresaActual($pdo, $idUsuario, $rol);
 
             if (!$empresa) {
                 echo json_encode(['status' => 'success', 'posts' => []]);
@@ -35,7 +45,6 @@ class PostController {
                     'updatedAt' => $p['actualizado_en']
                 ];
             }, $posts);
-
             echo json_encode(['status' => 'success', 'posts' => $postsFormateados]);
         } catch (Exception $e) {
             $this->responderError('Error al cargar publicaciones.', 500);
@@ -45,6 +54,7 @@ class PostController {
     public function guardarPost(): void {
         $this->verificarSesion();
         $idUsuario = (int) $_SESSION['id_usuario'];
+        $rol = $_SESSION['rol'] ?? 'admin';
 
         $canal = trim($_POST['channel'] ?? '');
         $objetivo = trim($_POST['objective'] ?? '');
@@ -63,9 +73,7 @@ class PostController {
 
         try {
             $pdo = Database::conectar();
-            $stmtEmp = $pdo->prepare('SELECT id FROM empresas WHERE id_usuario = ? LIMIT 1');
-            $stmtEmp->execute([$idUsuario]);
-            $empresa = $stmtEmp->fetch();
+            $empresa = $this->obtenerIdEmpresaActual($pdo, $idUsuario, $rol);
 
             if (!$empresa) {
                 $this->responderError('Debes configurar tu empresa primero.', 403);
@@ -85,7 +93,6 @@ class PostController {
                 $promptImagen !== '' ? $promptImagen : null,
                 $estado
             ]);
-
             echo json_encode([
                 'status' => 'success', 
                 'message' => 'Publicación guardada correctamente.',

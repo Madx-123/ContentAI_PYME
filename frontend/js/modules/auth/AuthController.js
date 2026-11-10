@@ -131,6 +131,11 @@ export default class AuthController {
           // Conexión original con PHP
           const response = await ApiClient.login(email, password);
 
+          if (response.status === 'force_password_change') {
+              notify('Por seguridad, debes configurar tu perfil.', 'info');
+              appRouter.navigate('/setup-perfil');
+              return;
+          }
 
           if (response.status === 'success') {
 

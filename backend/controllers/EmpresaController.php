@@ -6,18 +6,30 @@ class EmpresaController {
     public function obtenerEmpresa(): void {
         $this->verificarSesion();
         $idUsuario = (int) $_SESSION['id_usuario'];
+        $rol = $_SESSION['rol'] ?? 'admin';
 
         try {
             $pdo = Database::conectar();
-            $stmt = $pdo->prepare('SELECT nombre_comercial, actividad_economica, descripcion, ubicacion FROM empresas WHERE id_usuario = ? LIMIT 1');
+            
+            // ACTUALIZACIÓN: Si es empleado, busca la empresa de su jefe (id_empresa)
+            if ($rol === 'empleado') {
+                $stmt = $pdo->prepare('
+                    SELECT e.nombre_comercial, e.actividad_economica, e.descripcion, e.ubicacion 
+                    FROM empresas e 
+                    INNER JOIN usuarios u ON u.id_empresa = e.id 
+                    WHERE u.id_usuario = ? LIMIT 1
+                ');
+            } else {
+                // Si es admin, busca la empresa que creó
+                $stmt = $pdo->prepare('SELECT nombre_comercial, actividad_economica, descripcion, ubicacion FROM empresas WHERE id_usuario = ? LIMIT 1');
+            }
+            
             $stmt->execute([$idUsuario]);
             $fila = $stmt->fetch();
 
             if ($fila) {
-                // Decodificar el JSON de la descripción
                 $extra = json_decode($fila['descripcion'] ?? '{}', true) ?: [];
                 $canales = isset($extra['canales']) && is_string($extra['canales']) ? explode(',', $extra['canales']) : [];
-
                 echo json_encode([
                     'status' => 'success',
                     'company' => [
@@ -41,8 +53,13 @@ class EmpresaController {
 
     public function guardarEmpresa(): void {
         $this->verificarSesion();
-        $idUsuario = (int) $_SESSION['id_usuario'];
+        
+        // BLOQUEO: Un empleado no puede editar el perfil de la empresa
+        if (isset($_SESSION['rol']) && $_SESSION['rol'] === 'empleado') {
+            $this->responderError('Acceso denegado. Solo el administrador puede editar el perfil del negocio.', 403);
+        }
 
+        $idUsuario = (int) $_SESSION['id_usuario'];
         $nombre = trim($_POST['nombre'] ?? '');
         $sector = trim($_POST['sector'] ?? '');
         $ciudad = trim($_POST['ciudad'] ?? '');
@@ -55,7 +72,6 @@ class EmpresaController {
             $this->responderError('Completa los campos obligatorios y selecciona al menos un canal.', 422);
         }
 
-        // Empaquetar datos adicionales en JSON
         $extras = [
             'productos' => $productos,
             'clientes' => $clientes,
@@ -78,7 +94,6 @@ class EmpresaController {
                 'nombre' => $nombre, 'sector' => $sector, 'descripcion' => $descripcion, 'ciudad' => $ciudad,
                 'nombre2' => $nombre, 'sector2' => $sector, 'descripcion2' => $descripcion, 'ciudad2' => $ciudad
             ]);
-
             echo json_encode(['status' => 'success', 'message' => 'Empresa guardada correctamente.']);
         } catch (Exception $e) {
             $this->responderError('No se pudo guardar la empresa.', 500);

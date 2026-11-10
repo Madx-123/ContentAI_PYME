@@ -13,6 +13,11 @@ const routes = {
     template: './js/modules/auth/registro.html',
     controller: '../modules/auth/AuthController.js'
   },
+  '/setup-perfil': { 
+    template: './js/modules/auth/setup.html',
+    controller: '../modules/auth/SetupController.js',
+    requiresLayout: false 
+  },
   '/onboarding': {
     template: './js/modules/onboarding/onboarding.html',
     controller: '../modules/onboarding/OnboardingController.js'
@@ -35,6 +40,16 @@ const routes = {
   '/perfil': {
     template: './js/modules/profile/profile.html',
     controller: '../modules/profile/ProfileController.js',
+    requiresLayout: true
+  },
+  '/equipo': { 
+    template: './js/modules/equipo/equipo.html',
+    controller: '../modules/equipo/EquipoController.js',
+    requiresLayout: true
+  },
+  '/facturacion': { 
+    template: './js/modules/facturacion/facturacion.html',
+    controller: '../modules/facturacion/FacturacionController.js',
     requiresLayout: true
   }
 };

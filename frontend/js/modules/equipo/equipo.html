@@ -1,0 +1,54 @@
+<div class="page-content ws-profile-page" id="main-content">
+  <div class="page-title-row">
+    <div>
+      <span class="eyebrow"><i class="ws-eyebrow-dot"></i> GESTIÓN DE PERSONAL</span>
+      <h1>Mi Equipo</h1>
+      <p>Administra los accesos de tus empleados para colaborar en el contenido (Máximo 3).</p>
+    </div>
+  </div>
+
+  <div class="settings-grid">
+    <section class="card settings-section">
+      <div class="detail-title">
+        <span class="ws-sec-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/>
+          </svg>
+        </span>
+        <h3>Añadir empleado</h3>
+      </div>
+      
+      <form id="form-crear-empleado" novalidate>
+        <div style="margin-bottom: 15px;">
+          <label class="field-label">Nombre del colaborador</label>
+          <input type="text" id="emp-nombre" class="form-input" placeholder="Ej. Juan Pérez" required>
+        </div>
+        <div style="margin-bottom: 20px;">
+          <label class="field-label">Correo electrónico </label>
+          <input type="email" id="emp-correo" class="form-input" placeholder="juan@empresa.com" required>
+        </div>
+        <button type="submit" class="btn btn-primary ws-cta-pill w-100" style="width: 100%;">Crear acceso</button>
+      </form>
+      <p style="margin-top: 15px; font-size: 11px; color: var(--ws-muted); line-height: 1.5;">
+        Se creará una cuenta con la clave temporal <strong>password</strong>. El sistema le exigirá actualizar sus datos en su primer ingreso.
+      </p>
+    </section>
+
+    <section class="card settings-section">
+      <div class="detail-title">
+        <span class="ws-sec-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+        </span>
+        <h3>Empleados registrados</h3>
+      </div>
+      
+      <div id="lista-empleados" style="display: flex; flex-direction: column; gap: 10px;">
+        <div class="empty-state">
+          <p>Cargando equipo...</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>

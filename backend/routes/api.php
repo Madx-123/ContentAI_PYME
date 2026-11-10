@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../controllers/AuthController.php';
 require_once __DIR__ . '/../controllers/EmpresaController.php';
 require_once __DIR__ . '/../controllers/PostController.php';
+require_once __DIR__ . '/../controllers/EquipoController.php';
 
 $route = $_GET['route'] ?? '/';
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -12,7 +13,12 @@ $routes = [
     '/session' => ['GET', AuthController::class, 'checkSession'],
     '/logout' => ['POST', AuthController::class, 'logout'],
     '/empresa' => ['GET' => [EmpresaController::class, 'obtenerEmpresa'], 'POST' => [EmpresaController::class, 'guardarEmpresa']],
-    '/posts' => ['GET' => [PostController::class, 'obtenerPosts'], 'POST' => [PostController::class, 'guardarPost']]
+    '/posts' => ['GET' => [PostController::class, 'obtenerPosts'], 'POST' => [PostController::class, 'guardarPost']],
+    '/setup-perfil' => ['POST', AuthController::class, 'setupPerfil'], // El empleado cambia sus datos
+    '/equipo'       => ['GET' => [EquipoController::class, 'listar'], 'POST' => [EquipoController::class, 'crear']],
+    '/facturacion'  => ['GET', EquipoController::class, 'facturacionInfo'],
+    '/equipo'          => ['GET' => [EquipoController::class, 'listar'], 'POST' => [EquipoController::class, 'crear']],
+    '/equipo/eliminar' => ['POST', EquipoController::class, 'eliminar'], // NUEVA RUTA
 ];
 
 if (!isset($routes[$route])) {

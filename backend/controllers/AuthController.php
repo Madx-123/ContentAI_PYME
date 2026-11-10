@@ -12,7 +12,7 @@ class AuthController {
         }
 
         $pdo = Database::conectar();
-        $stmt = $pdo->prepare('SELECT id_usuario, nombre, correo, password_hash FROM usuarios WHERE correo = ? LIMIT 1');
+        $stmt = $pdo->prepare('SELECT id_usuario, nombre, correo, password_hash, rol, forzar_cambio_pass FROM usuarios WHERE correo = ? LIMIT 1');
         $stmt->execute([$correo]);
         $usuario = $stmt->fetch();
 
@@ -20,10 +20,17 @@ class AuthController {
             $this->responderError('Correo o contraseña incorrectos.', 401);
         }
 
+        if ($usuario['forzar_cambio_pass'] == 1) {
+            $_SESSION['id_setup_temporal'] = (int)$usuario['id_usuario'];
+            echo json_encode(['status' => 'force_password_change', 'message' => 'Debes configurar tu perfil.']);
+            return;
+        }
+
         session_regenerate_id(true);
         $_SESSION['id_usuario'] = (int)$usuario['id_usuario'];
         $_SESSION['nombre'] = $usuario['nombre'];
         $_SESSION['correo'] = $usuario['correo'];
+        $_SESSION['rol'] = $usuario['rol'];
 
         echo json_encode([
             'status' => 'success',
@@ -34,6 +41,42 @@ class AuthController {
             ]
         ]);
     }
+
+    public function setupPerfil() {
+        session_start();
+        if (!isset($_SESSION['id_setup_temporal'])) {
+            $this->responderError('Sesión de configuración inválida.', 403);
+        }
+
+        $nombre = trim($_POST['nombre'] ?? '');
+        $nuevo_password = $_POST['password'] ?? '';
+
+        if (strlen($nombre) < 2 || strlen($nuevo_password) < 6) {
+            $this->responderError('Nombre o contraseña inválidos.', 422);
+        }
+
+        $id_usuario = $_SESSION['id_setup_temporal'];
+        $password_hash = password_hash($nuevo_password, PASSWORD_DEFAULT);
+
+        $pdo = Database::conectar();
+        // Nota: NO actualizamos el correo, es intocable.
+        $stmt = $pdo->prepare("UPDATE usuarios SET nombre = ?, password_hash = ?, forzar_cambio_pass = 0 WHERE id_usuario = ?");
+        $stmt->execute([$nombre, $password_hash, $id_usuario]);
+
+        // Lo logueamos oficialmente obteniendo sus datos frescos
+        $stmt = $pdo->prepare('SELECT * FROM usuarios WHERE id_usuario = ?');
+        $stmt->execute([$id_usuario]);
+        $user = $stmt->fetch();
+
+        session_regenerate_id(true);
+        $_SESSION['id_usuario'] = $user['id_usuario'];
+        $_SESSION['nombre'] = $user['nombre'];
+        $_SESSION['rol'] = $user['rol'];
+        unset($_SESSION['id_setup_temporal']);
+
+        echo json_encode(['status' => 'success', 'message' => 'Perfil configurado con éxito.']);
+    }
+
     public function registro(): void {
         $nombre = trim($_POST['nombre'] ?? '');
         $correo = strtolower(trim($_POST['correo'] ?? ''));
@@ -84,13 +127,16 @@ class AuthController {
     }
 
     public function checkSession() {
+        session_start(); 
+        
         if (isset($_SESSION['id_usuario'])) {
             echo json_encode([
                 'status' => 'success',
                 'user' => [
                     'id' => 'mysql-' . $_SESSION['id_usuario'],
                     'name' => $_SESSION['nombre'],
-                    'email' => $_SESSION['correo'] ?? ''
+                    'email' => $_SESSION['correo'] ?? '',
+                    'rol' => $_SESSION['rol'] ?? 'admin' 
                 ]
             ]);
         } else {
