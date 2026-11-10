@@ -6,7 +6,7 @@ class Database {
         $db   = getenv('DB_NAME') !== false ? getenv('DB_NAME') : 'contentai_pyme';
         $user = getenv('DB_USER') !== false ? getenv('DB_USER') : 'root';
         $pass = getenv('DB_PASS') !== false ? getenv('DB_PASS') : '';
-        $port = getenv('DB_PORT') !== false ? getenv('DB_PORT') : '3307';
+        $port = getenv('DB_PORT') !== false ? getenv('DB_PORT') : '3306';
 
         try {
             return new PDO("mysql:host=$host;port=$port;dbname=$db;charset=utf8mb4", $user, $pass, [
