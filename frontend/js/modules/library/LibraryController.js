@@ -117,6 +117,11 @@ export default class LibraryController {
     this.container.querySelector('#btn-close-modal').addEventListener('click', closeModal);
     this.container.querySelector('#modal-close-backdrop').addEventListener('click', closeModal);
 
+    this.container.querySelector('#modal-btn-save').addEventListener('click', () => this.saveEdit());
+    for (const [button, status] of [['#modal-btn-approve','approved'],['#modal-btn-draft','draft'],['#modal-btn-discard','discarded']]) {
+      this.container.querySelector(button).addEventListener('click', () => this.setStatus(status));
+    }
+
     this.container.querySelector('#modal-btn-copy').addEventListener('click', async () => {
       if (!this.activeModalPost) return;
       try {
@@ -162,12 +167,13 @@ export default class LibraryController {
     container.innerHTML = filteredPosts.map((p, idx) => {
       const imgUrl = safeImage(p.image);
       const isApproved = p.status === 'approved';
+      const isDiscarded = p.status === 'discarded';
       const dateStr = p.updatedAt ? new Date(p.updatedAt).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
 
       const mediaHtml = imgUrl
         ? `<div class="ws-card-media" data-open-idx="${idx}">
              <img src="${h(imgUrl)}" alt="${h(p.topic || 'Imagen generada')}" loading="lazy">
-             <span class="ws-media-badge">IMAGEN IA</span>
+             <span class="ws-media-badge">IMAGEN</span>
            </div>`
         : `<div class="ws-card-media ws-card-media-placeholder" data-open-idx="${idx}">
              <div class="ws-placeholder-inner">
@@ -192,7 +198,7 @@ export default class LibraryController {
                 <b>${h(p.channel)}</b>
               </span>
               <span class="ws-lib-status ${isApproved ? 'is-approved' : 'is-draft'}">
-                ${isApproved ? 'Aprobado' : 'Borrador'}
+                ${isApproved ? 'Aprobado' : isDiscarded ? 'Descartado' : 'Borrador'}
               </span>
             </div>
 
@@ -246,6 +252,52 @@ export default class LibraryController {
     });
   }
 
+  async loadVersions(postId) {
+    const container = this.container.querySelector('#modal-versions-list');
+    container.textContent = 'Cargando versiones...';
+    try {
+      const result = await ApiClient.getVersions(postId);
+      if (this.activeModalPost?.id !== postId) return;
+      container.replaceChildren(...(result.versions || []).map(version => {
+        const article = document.createElement('article');
+        const title = document.createElement('strong');
+        title.textContent = `Versión ${version.numero} · ${version.origen} · ${version.autor || 'Usuario anterior'}`;
+        const text = document.createElement('pre');
+        text.textContent = version.texto;
+        article.append(title,text);
+        return article;
+      }));
+      if (!result.versions?.length) container.textContent = 'No hay versiones registradas.';
+    } catch (error) { container.textContent = `No se pudieron cargar: ${error.message}`; }
+  }
+
+  async saveEdit() {
+    if (!this.activeModalPost) return;
+    const text = this.container.querySelector('#modal-edit-text').value.trim();
+    if (!text) { notify('Ingresa un texto válido.','error'); return; }
+    try {
+      await ApiClient.request('/posts/editar','POST',{ id:this.activeModalPost.id, text });
+      this.activeModalPost.text = text;
+      this.activeModalPost.status = 'draft';
+      this.container.querySelector('#modal-post-text').textContent = text;
+      this.container.querySelector('#modal-live-preview').innerHTML = previewView(this.activeModalPost.channel,text,this.companyData,safeImage(this.activeModalPost.image));
+      await this.loadVersions(this.activeModalPost.id);
+      await this.init();
+      notify('Nueva versión guardada. El contenido vuelve a borrador.', 'success');
+    } catch (error) { notify(error.message,'error'); }
+  }
+
+  async setStatus(status) {
+    if (!this.activeModalPost) return;
+    if (status === 'discarded' && !confirm('¿Descartar este contenido? Puedes volver a borrador posteriormente.')) return;
+    try {
+      await ApiClient.request('/posts/estado','POST',{ id:this.activeModalPost.id, status });
+      this.activeModalPost.status = status;
+      await this.init();
+      notify(status === 'approved' ? 'Contenido aprobado.' : status === 'discarded' ? 'Contenido descartado.' : 'Contenido devuelto a borrador.', 'success');
+    } catch (error) { notify(error.message,'error'); }
+  }
+
   openPreviewModal(post) {
     this.activeModalPost = post;
     const modal = this.container.querySelector('#lib-preview-modal');
@@ -254,6 +306,8 @@ export default class LibraryController {
     this.container.querySelector('#modal-post-meta').textContent = `${post.channel.toUpperCase()} · ${post.objective || 'PUBLICACIÓN'}`;
     this.container.querySelector('#modal-post-title').textContent = post.topic || 'Publicación comercial';
     this.container.querySelector('#modal-post-text').textContent = post.text || '';
+    this.container.querySelector('#modal-edit-text').value = post.text || '';
+    this.loadVersions(post.id);
 
     const promptBlock = this.container.querySelector('#modal-prompt-block');
     if (post.imagePrompt) {

@@ -98,6 +98,16 @@
           <div class="ws-modal-block">
             <label>Texto generado</label>
             <pre id="modal-post-text" class="ws-modal-copy-box"></pre>
+            <div style="margin-top:16px"><label for="modal-edit-text">Editar sin perder versiones</label>
+              <textarea id="modal-edit-text" class="ca-library-edit" rows="5" maxlength="50000" aria-label="Texto editable"></textarea>
+              <div class="ca-lib-actions">
+                <button id="modal-btn-save" type="button" class="ca-btn ca-btn-primary">Guardar nueva versión</button>
+                <button id="modal-btn-approve" type="button" class="ca-btn ca-btn-ghost">Aprobar</button>
+                <button id="modal-btn-draft" type="button" class="ca-btn ca-btn-ghost">Volver a borrador</button>
+                <button id="modal-btn-discard" type="button" class="ca-btn ca-btn-ghost">Descartar</button>
+              </div>
+            </div>
+            <div class="ca-version-list"><label>Versiones anteriores</label><div id="modal-versions-list" aria-live="polite"></div></div>
           </div>
 
           <div class="ws-modal-block" id="modal-prompt-block" style="display:none;">

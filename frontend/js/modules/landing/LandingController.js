@@ -68,54 +68,12 @@ export default class LandingController {
     window.addEventListener('hashchange', this.onRouteChange);
   }
 
-
-  
   scrollTo(sectionId) {
     const section = this.container.querySelector(`#${sectionId}`);
-
     if (!section) return;
-
-    if (sectionId === 'inicio') {
-      window.scrollTo({
-        top: 0,
-        behavior: this.motionReduced ? 'auto' : 'smooth'
-      });
-      return;
-    }
-
-    // Buscar el encabezado de cada sección.
-    const intro = section.querySelector('.lpv-section-intro');
-
-    const target = intro || section;
-
-    // Posición real del encabezado.
-    const rect = target.getBoundingClientRect();
-    const absoluteTop = window.scrollY + rect.top;
-
-    // Espacio suficiente para el menú flotante.
-    const headerHeight =
-      this.header?.getBoundingClientRect().height || 72;
-
-    const headerOffset = Math.max(115, headerHeight + 45);
-
-    // Evitar desplazarse más allá del documento.
-    const maxScroll = Math.max(
-      0,
-      document.documentElement.scrollHeight - window.innerHeight
-    );
-
-    const destination = Math.max(
-      0,
-      Math.min(absoluteTop - headerOffset, maxScroll)
-    );
-
-    window.scrollTo({
-      top: destination,
-      behavior: this.motionReduced ? 'auto' : 'smooth'
-    });
+    const top = Math.max(0, section.getBoundingClientRect().top + window.scrollY - 85);
+    window.scrollTo({ top, behavior: this.motionReduced ? 'auto' : 'smooth' });
   }
-
-
 
   setupReveals() {
     const elements = this.container.querySelectorAll('[data-lpv-reveal]');

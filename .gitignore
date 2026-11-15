@@ -4,3 +4,8 @@
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Archivos de usuario; mantener solo la política de Apache.
+frontend/assets/uploads/*
+!frontend/assets/uploads/.htaccess
+backend/storage/*

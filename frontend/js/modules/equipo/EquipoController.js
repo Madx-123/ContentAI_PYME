@@ -32,7 +32,7 @@ export default class EquipoController {
         <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px; border: 1px solid var(--ws-line); border-radius: 12px; background: #fafaf9;">
           <div style="display: flex; align-items: center; gap: 14px;">
             <div class="profile-avatar" style="width: 40px; height: 40px; background: var(--ws-pill); color: var(--ws-ink); display: grid; place-items: center; border-radius: 50%; font-weight: 800; font-size: 14px;">
-              ${emp.nombre.charAt(0).toUpperCase()}
+              ${h(emp.nombre.charAt(0).toUpperCase())}
             </div>
             <div>
               <strong style="display: block; font-size: 13px; color: var(--ws-ink); margin-bottom: 2px;">${h(emp.nombre)}</strong>
@@ -75,6 +75,10 @@ export default class EquipoController {
         
         if (response.status === 'success') {
           notify(response.message, 'success');
+          // Solo se muestra en este momento; nunca se guarda en el navegador ni en el código.
+          if (response.temporaryPassword) {
+            window.prompt('Copia y comparte la contraseña temporal de forma segura (solo se mostrará una vez):', response.temporaryPassword);
+          }
           form.reset();
           await this.cargarEquipo(); // Refrescar lista
         }

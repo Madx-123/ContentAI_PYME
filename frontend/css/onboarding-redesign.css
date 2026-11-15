@@ -1,0 +1,51 @@
+/* Registro de empresa: mismo lenguaje visual blanco/negro/azul del login y workspace.
+   Se limita a #main-content.onboard-shell para NO alterar landing o vistas antiguas. */
+#main-content.onboard-shell {
+  --ob-bg:#f6f6f4;--ob-white:#fff;--ob-ink:#111317;--ob-muted:#727680;
+  --ob-line:#e6e8ec;--ob-blue:#3767ec;
+  background:radial-gradient(circle at 100% 0%,#e6edff 0,transparent 35%),var(--ob-bg);
+  color:var(--ob-ink);font-family:'DM Sans','Inter',sans-serif;min-height:100svh;
+}
+.onboard-shell .onboard-top{height:80px;display:flex;align-items:center;justify-content:space-between;gap:14px;border-bottom:1px solid var(--ob-line);background:#ffffffed;max-width:none;padding-inline:max(22px,calc((100vw - 1180px)/2));}
+.onboard-shell .logo-button{display:flex;align-items:center;gap:12px;color:var(--ob-ink);border:0;background:transparent;padding:0;font:800 18px/1 'Manrope',sans-serif;letter-spacing:-.05em;cursor:pointer}
+.onboard-shell .brand-mark{display:grid;place-items:center;background:#111317;border-radius:12px;width:42px;height:42px;color:#fff;font-size:17px}
+.onboard-shell .brand-name span{color:var(--ob-blue)}.onboard-shell .brand-name small{font:800 9px/1 'Manrope',sans-serif;color:#8b8f99;letter-spacing:.06em;margin-left:4px}
+.onboard-shell .onboard-top .onboard-top-helper{color:var(--ob-muted);font:600 12px/1.4 'DM Sans',sans-serif}
+.onboard-shell .onboard-main{max-width:1180px;padding-top:44px;padding-bottom:80px}
+.onboard-shell .onboard-intro{max-width:780px;margin-bottom:29px}
+.onboard-shell .onboard-intro .eyebrow{color:var(--ob-blue);font:800 10px/1.4 'Manrope',sans-serif;letter-spacing:.16em}
+.onboard-shell .onboard-intro h1{font:700 clamp(29px,4.1vw,45px)/1.12 'Manrope',sans-serif;letter-spacing:-.055em;color:var(--ob-ink);margin:14px 0 14px}
+.onboard-shell .onboard-intro p{font-size:13px;line-height:1.7;color:var(--ob-muted);max-width:690px}
+.onboard-shell .onboard-grid{grid-template-columns:minmax(205px,260px) minmax(0,1fr);gap:22px}
+.onboard-shell .onboard-rail{border:1px solid var(--ob-line);border-radius:20px;background:var(--ob-white);padding:24px 14px;box-shadow:0 12px 40px #14151708}
+.onboard-shell .onboard-rail-title{font:800 10px/1.4 'Manrope',sans-serif;letter-spacing:.14em;color:#979ca5;margin:0 0 18px 14px}
+.onboard-shell .rail-step{display:flex;gap:12px;align-items:center;min-height:52px;border-radius:12px;padding:10px 12px;color:#747a85;font:700 12px/1.4 'DM Sans',sans-serif}
+.onboard-shell .rail-step:hover{background:#f6f7fa}.onboard-shell .rail-step.active{background:#f0f4ff;color:#2852c9}
+.onboard-shell .rail-number{border:1px solid #e2e5eb;background:#f7f8fa;color:#9297a2;border-radius:10px;width:33px;height:33px;font-weight:800;letter-spacing:.01em}
+.onboard-shell .rail-step.active .rail-number{background:var(--ob-blue);color:#fff;border-color:var(--ob-blue)}
+.onboard-shell .rail-step.done .rail-number{background:#e9f8ef;color:#1e8e60;border:1px solid #ccebd8}
+.onboard-shell .onboard-card{border:1px solid var(--ob-line);border-radius:22px;background:#fff;box-shadow:0 12px 40px #14151708;overflow:hidden}
+.onboard-shell .onboard-fields{padding:clamp(25px,4vw,42px);min-height:390px}
+.onboard-shell .onboard-step h2{font:700 23px/1.3 'Manrope',sans-serif;color:var(--ob-ink);letter-spacing:-.04em;margin:0 0 20px}
+.onboard-shell .onboard-step .field-label{display:block;font:700 12px/1.4 'DM Sans',sans-serif;color:#363c47;margin:18px 0 8px}
+.onboard-shell .onboard-step .form-grid{gap:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.onboard-shell .onboard-step .form-grid .field-label{margin-top:0}
+.onboard-shell .onboard-step .form-input{border:1px solid #e1e4eb;border-radius:12px;width:100%;background:#f8f9fa;color:var(--ob-ink);min-height:46px;padding:12px 16px;outline:0;font:500 13px/1.5 'DM Sans',sans-serif;transition:.2s;border-color:#e1e4eb}
+.onboard-shell .onboard-step textarea.form-input{min-height:106px;resize:vertical}
+.onboard-shell .onboard-step .form-input:focus{border-color:var(--ob-blue);box-shadow:0 0 0 3px #3767ec1c;background:#fff}
+.onboard-shell .onboard-step .form-input::placeholder{color:#a4a8b1}
+.onboard-shell .channel-fieldset{margin-top:28px}.onboard-shell .channel-fieldset legend{color:#363c47;font-size:12px;font-weight:700}
+.onboard-shell .channel-grid{gap:12px}.onboard-shell .channel-choice{background:#f8f9fb;border:1px solid #e3e5eb;border-radius:12px;font:700 12px/1.5 'DM Sans',sans-serif;min-height:56px;color:#515966}
+.onboard-shell .channel-choice:has(input:checked){border-color:#7493fa;background:#eef3ff;color:#2452c3;box-shadow:0 0 0 2px #3767ec12}
+.onboard-shell .channel-choice:has(input:checked)::after{content:'✓';font-weight:900;margin-left:auto;color:var(--ob-blue)}
+.onboard-shell .review-banner{background:#edf4ff;color:#2754bb;border:1px solid #d9e6ff;padding:17px 20px;border-radius:14px;line-height:1.6}
+.onboard-shell .onboard-footer{padding:21px 42px;border-top:1px solid var(--ob-line);gap:12px}
+.onboard-shell .onboard-footer .btn{border-radius:999px;padding:13px 24px;min-height:45px;font:700 12px/1 'DM Sans',sans-serif;box-shadow:none;white-space:normal}
+.onboard-shell .onboard-footer .btn-primary{background:var(--ob-ink);color:#fff;border:1px solid var(--ob-ink)}
+.onboard-shell .onboard-footer .btn-primary:hover{background:#333844;border-color:#333844}
+.onboard-shell .onboard-footer .btn-outline{border:1px solid #e1e3e8;background:#fff;color:#303740}
+.onboard-shell .ca-onboard-summary{display:grid;gap:9px;margin-top:21px}
+.onboard-shell .ca-onboard-summary .summary-row{display:flex;justify-content:space-between;gap:18px;padding:12px 15px;background:#f7f8fa;border:1px solid #ebedf2;border-radius:10px;font-size:12px}
+.onboard-shell .ca-onboard-summary .summary-row span{color:#777d87}.onboard-shell .ca-onboard-summary .summary-row b{text-align:right;max-width:65%;overflow-wrap:anywhere}
+@media(max-width:760px){.onboard-shell .onboard-grid{grid-template-columns:1fr}.onboard-shell .onboard-rail{position:static;padding:12px}.onboard-shell #rail-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.onboard-shell .rail-step{flex-direction:column;gap:4px;text-align:center;padding:8px 2px;font-size:10px}.onboard-shell .onboard-main{padding-top:30px}.onboard-shell .onboard-footer{padding:20px}}
+@media(max-width:560px){.onboard-shell .onboard-top-helper{display:none}.onboard-shell .onboard-step .form-grid,.onboard-shell .channel-grid{grid-template-columns:1fr}.onboard-shell .onboard-fields{padding:22px}.onboard-shell .onboard-intro h1{font-size:29px}.onboard-shell .onboard-footer{flex-wrap:wrap}.onboard-shell .onboard-footer button{flex:1}}

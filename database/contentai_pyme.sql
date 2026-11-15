@@ -1,189 +1,329 @@
--- phpMyAdmin SQL Dump
--- versión adaptada para ContentAI-PYME con Roles, Contexto Extendido y Cuenta Única
---
-SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-START TRANSACTION;
-SET time_zone = "+00:00";
 
-/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
-/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
-/*!40101 SET NAMES utf8mb4 */;
+-- =====================================================
+-- CONTENTAI-PYME
+-- Base de datos: ContentaiPyme
+-- =====================================================
 
-CREATE DATABASE IF NOT EXISTS contentai_pyme;
-USE contentai_pyme;
+CREATE DATABASE IF NOT EXISTS ContentaiPyme
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
--- 1. TABLA: usuarios (CON ROLES Y SEGURIDAD, UNA SOLA CUENTA)
--- --------------------------------------------------------
-CREATE TABLE `usuarios` (
-  `id_usuario` int(11) NOT NULL AUTO_INCREMENT,
-  `nombre` varchar(100) NOT NULL,
-  `correo` varchar(150) NOT NULL,
-  `password_hash` varchar(255) NOT NULL,
-  `avatar_url` longtext DEFAULT NULL COMMENT 'URL o Base64 de la foto de perfil',
-  `rol` enum('admin','empleado','demo') DEFAULT 'admin' COMMENT 'Define los permisos',
-  `id_empresa` int(11) DEFAULT NULL COMMENT 'NULL para admin, ID de la empresa para empleados',
-  `forzar_cambio_pass` tinyint(1) DEFAULT 0 COMMENT '1 = Empleado debe cambiar clave genérica',
-  `estado` tinyint(1) DEFAULT 1,
-  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
-  `actualizado_en` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id_usuario`),
-  UNIQUE KEY `correo` (`correo`),
-  KEY `fk_usuario_empresa_idx` (`id_empresa`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+USE ContentaiPyme;
 
-INSERT INTO `usuarios` (`id_usuario`, `nombre`, `correo`, `password_hash`, `avatar_url`, `rol`, `id_empresa`, `forzar_cambio_pass`, `estado`, `creado_en`, `actualizado_en`) VALUES
-(1, 'Demo Admin', 'demo@contentai.pe', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', NULL, 'admin', NULL, 0, 1, '2026-11-03 00:45:36', '2026-11-03 00:45:36');
+-- =====================================================
+-- 1. USUARIOS
+-- =====================================================
 
+CREATE TABLE IF NOT EXISTS usuarios (
+    id_usuario INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    nombre VARCHAR(120) NOT NULL,
+    correo VARCHAR(190) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    rol ENUM('admin','empleado') NOT NULL DEFAULT 'admin',
+    id_empresa INT UNSIGNED NULL,
+    forzar_cambio_pass TINYINT(1) NOT NULL DEFAULT 0,
+    avatar_url VARCHAR(500) NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
--- --------------------------------------------------------
--- 2. TABLA: empresas (MANTIENE SU ESTRUCTURA ORIGINAL)
--- --------------------------------------------------------
-CREATE TABLE `empresas` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `id_usuario` int(11) NOT NULL COMMENT 'Hace referencia al ADMIN creador',
-  `nombre_comercial` varchar(150) NOT NULL,
-  `actividad_economica` varchar(120) NOT NULL,
-  `descripcion` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'Guarda público, diferencia, tono y canales' CHECK (json_valid(`descripcion`)),
-  `ubicacion` varchar(150) DEFAULT '',
-  `logo_url` longtext DEFAULT NULL,
-  `colores_marca` varchar(100) DEFAULT '#6750d8',
-  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
-  `actualizado_en` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `id_usuario` (`id_usuario`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    PRIMARY KEY (id_usuario),
+    UNIQUE KEY uq_usuarios_correo (correo),
+    INDEX ix_usuario_empresa (id_empresa)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
 
-INSERT INTO `empresas` (`id`, `id_usuario`, `nombre_comercial`, `actividad_economica`, `descripcion`, `ubicacion`, `logo_url`, `colores_marca`, `creado_en`, `actualizado_en`) VALUES
-(1, 1, 'Café La Cumbre', 'Alimentos y bebidas', '{\"productos\": \"Café de especialidad, postres artesanales y brunch.\", \"clientes\": \"Jóvenes profesionales, estudiantes y amantes del buen café.\", \"diferencia\": \"Granos recién tostados de origen peruano y ambiente acogedor.\", \"tono\": \"Cercano y amigable\", \"canales\": \"Facebook,Instagram,WhatsApp\"}', 'Lima, Perú', NULL, '#6750d8', '2026-11-03 00:45:37', '2026-11-03 00:45:37');
+-- =====================================================
+-- 2. EMPRESAS
+-- =====================================================
 
+CREATE TABLE IF NOT EXISTS empresas (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_usuario INT UNSIGNED NOT NULL,
+    nombre_comercial VARCHAR(180) NOT NULL,
+    actividad_economica VARCHAR(120) NOT NULL,
+    descripcion TEXT NULL,
+    ubicacion VARCHAR(180) NULL,
+    logo_url VARCHAR(500) NULL,
 
--- --------------------------------------------------------
--- 3. TABLA NUEVA: catalogo_contexto (PRODUCTOS Y SERVICIOS)
--- --------------------------------------------------------
-CREATE TABLE `catalogo_contexto` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `id_empresa` int(11) NOT NULL,
-  `tipo` enum('producto','servicio') NOT NULL,
-  `nombre` varchar(150) NOT NULL,
-  `descripcion_breve` text NOT NULL,
-  `beneficios_caracteristicas` text DEFAULT NULL,
-  `publico_especifico` text DEFAULT NULL,
-  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  KEY `fk_catalogo_empresa` (`id_empresa`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_empresas_usuario (id_usuario),
 
+    CONSTRAINT fk_empresas_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuarios(id_usuario)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
 
--- --------------------------------------------------------
--- 4. TABLA NUEVA: campanias (CAMPAÑAS COMERCIALES)
--- --------------------------------------------------------
-CREATE TABLE `campanias` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `id_empresa` int(11) NOT NULL,
-  `nombre_campania` varchar(150) NOT NULL,
-  `objetivo_comercial` varchar(255) NOT NULL,
-  `detalles_promocion` text NOT NULL,
-  `fecha_inicio` date DEFAULT NULL,
-  `fecha_fin` date DEFAULT NULL,
-  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  KEY `fk_campania_empresa` (`id_empresa`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- =====================================================
+-- 3. CATALOGO DE PRODUCTOS Y SERVICIOS
+-- =====================================================
 
+CREATE TABLE IF NOT EXISTS catalogo_items (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_empresa INT UNSIGNED NOT NULL,
+    tipo ENUM('producto','servicio') NOT NULL,
+    nombre VARCHAR(180) NOT NULL,
+    descripcion TEXT NULL,
+    caracteristicas TEXT NULL,
+    beneficios TEXT NULL,
+    precio_referencia VARCHAR(100) NULL,
+    activo TINYINT(1) NOT NULL DEFAULT 1,
 
--- --------------------------------------------------------
--- 5. TABLA: posts (MANTIENE SU ESTRUCTURA)
--- --------------------------------------------------------
-CREATE TABLE `posts` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `id_empresa` int(11) NOT NULL,
-  `canal` varchar(50) NOT NULL COMMENT 'Facebook, Instagram, TikTok, WhatsApp, Email',
-  `objetivo` varchar(120) NOT NULL,
-  `tema` varchar(255) NOT NULL,
-  `texto` text NOT NULL COMMENT 'Copy generado o editado',
-  `imagen_url` longtext DEFAULT NULL,
-  `prompt_imagen` text DEFAULT NULL,
-  `estado` enum('draft','approved','published') DEFAULT 'draft',
-  `fecha_programada` datetime DEFAULT NULL,
-  `creado_en` datetime DEFAULT current_timestamp(),
-  `actualizado_en` datetime DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`),
-  KEY `idx_empresa_estado` (`id_empresa`,`estado`),
-  KEY `idx_canal` (`canal`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    PRIMARY KEY (id),
+    INDEX ix_catalogo_empresa (id_empresa),
 
-INSERT INTO `posts` (`id`, `id_empresa`, `canal`, `objetivo`, `tema`, `texto`, `imagen_url`, `prompt_imagen`, `estado`, `fecha_programada`, `creado_en`, `actualizado_en`) VALUES
-(1, 1, 'Instagram', 'Aumentar las ventas', 'Lanzamiento de nuestro nuevo Latte de Vainilla', 'Una propuesta para descubrir 💡\n\n**Lanzamiento de nuestro nuevo Latte de Vainilla**\n\nQueremos compartir contigo algo especial. En Café La Cumbre trabajamos para compartir experiencias con nuestra comunidad.\n\nEscríbenos para conocer disponibilidad y detalles.\n\n#cafelacumbre #Emprendimiento #PYMES', './assets/images/cafe-editorial.jpg', NULL, 'approved', NULL, '2026-11-02 19:45:37', '2026-11-02 19:45:37'),
-(2, 1, 'Facebook', 'Fidelizar clientes', 'Agradecimiento a nuestros clientes del fin de semana', 'Gracias por estar aquí ❤️\n\n**Agradecimiento a nuestros clientes del fin de semana**\n\nQueremos compartir contigo algo especial. En Café La Cumbre nos encanta mantenerte al tanto de lo que hacemos.\n\nCuéntanos qué te gustaría ver próximamente.\n\n#cafelacumbre #Emprendimiento #PYMES', './assets/images/community.svg', NULL, 'draft', NULL, '2026-11-02 19:45:37', '2026-11-02 19:45:37');
+    CONSTRAINT fk_catalogo_empresa
+        FOREIGN KEY (id_empresa)
+        REFERENCES empresas(id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
 
+-- =====================================================
+-- 4. PUBLICOS OBJETIVO
+-- =====================================================
 
--- --------------------------------------------------------
--- 6. TABLA: historial_generaciones
--- --------------------------------------------------------
-CREATE TABLE `historial_generaciones` (
-  `id_generacion` int(11) NOT NULL AUTO_INCREMENT,
-  `id_empresa` int(11) NOT NULL,
-  `canal` varchar(50) NOT NULL,
-  `objetivo` varchar(120) NOT NULL,
-  `prompt_tema` text NOT NULL,
-  `variante_num` int(11) DEFAULT 0,
-  `resultado_texto` text NOT NULL,
-  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id_generacion`),
-  KEY `fk_historial_empresa` (`id_empresa`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS publicos_objetivo (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_empresa INT UNSIGNED NOT NULL,
+    nombre VARCHAR(180) NOT NULL,
+    descripcion TEXT NOT NULL,
+    necesidades TEXT NULL,
+    canales VARCHAR(250) NULL,
+    activo TINYINT(1) NOT NULL DEFAULT 1,
 
+    PRIMARY KEY (id),
+    INDEX ix_publicos_empresa (id_empresa),
 
--- --------------------------------------------------------
--- 7. TABLA: medios_ia
--- --------------------------------------------------------
-CREATE TABLE `medios_ia` (
-  `id_medio` int(11) NOT NULL AUTO_INCREMENT,
-  `id_empresa` int(11) NOT NULL,
-  `id_post` int(11) DEFAULT NULL,
-  `tipo` enum('imagen_ia','subida_usuario','logo') DEFAULT 'imagen_ia',
-  `prompt_usado` text DEFAULT NULL,
-  `url_archivo` longtext NOT NULL,
-  `formato` varchar(20) DEFAULT 'jpg',
-  `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id_medio`),
-  KEY `fk_medio_empresa` (`id_empresa`),
-  KEY `fk_medio_post` (`id_post`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    CONSTRAINT fk_publicos_empresa
+        FOREIGN KEY (id_empresa)
+        REFERENCES empresas(id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
 
+-- =====================================================
+-- 5. IDENTIDAD DE MARCA
+-- =====================================================
 
--- --------------------------------------------------------
--- RESTRICCIONES (FOREIGN KEYS)
--- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS identidades_marca (
+    id_empresa INT UNSIGNED NOT NULL,
+    tono VARCHAR(160) NOT NULL,
+    estilo VARCHAR(500) NULL,
+    valores TEXT NULL,
+    palabras_clave TEXT NULL,
+    propuesta_valor TEXT NULL,
+    restricciones TEXT NULL,
 
--- Los empleados se borran en cascada si se borra la empresa
-ALTER TABLE `usuarios`
-  ADD CONSTRAINT `fk_usuario_empresa_ref` FOREIGN KEY (`id_empresa`) REFERENCES `empresas` (`id`) ON DELETE CASCADE;
+    PRIMARY KEY (id_empresa),
 
--- La empresa hace referencia al ADMIN que la creó
-ALTER TABLE `empresas`
-  ADD CONSTRAINT `fk_empresa_usuario` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE;
+    CONSTRAINT fk_marca_empresa
+        FOREIGN KEY (id_empresa)
+        REFERENCES empresas(id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
 
-ALTER TABLE `catalogo_contexto`
-  ADD CONSTRAINT `fk_catalogo_empresa` FOREIGN KEY (`id_empresa`) REFERENCES `empresas` (`id`) ON DELETE CASCADE;
+-- =====================================================
+-- 6. CAMPANAS COMERCIALES
+-- =====================================================
 
-ALTER TABLE `campanias`
-  ADD CONSTRAINT `fk_campania_empresa` FOREIGN KEY (`id_empresa`) REFERENCES `empresas` (`id`) ON DELETE CASCADE;
+CREATE TABLE IF NOT EXISTS campanias (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_empresa INT UNSIGNED NOT NULL,
+    nombre VARCHAR(180) NOT NULL,
+    objetivo VARCHAR(250) NOT NULL,
+    descripcion TEXT NULL,
+    canal VARCHAR(60) NULL,
+    fecha_inicio DATE NULL,
+    fecha_fin DATE NULL,
+    estado ENUM('borrador','activa','finalizada')
+        NOT NULL DEFAULT 'borrador',
+    activo TINYINT(1) NOT NULL DEFAULT 1,
 
-ALTER TABLE `historial_generaciones`
-  ADD CONSTRAINT `fk_historial_empresa` FOREIGN KEY (`id_empresa`) REFERENCES `empresas` (`id`) ON DELETE CASCADE;
+    PRIMARY KEY (id),
+    INDEX ix_campanias_empresa (id_empresa),
 
-ALTER TABLE `medios_ia`
-  ADD CONSTRAINT `fk_medio_empresa` FOREIGN KEY (`id_empresa`) REFERENCES `empresas` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_medio_post` FOREIGN KEY (`id_post`) REFERENCES `posts` (`id`) ON DELETE SET NULL;
+    CONSTRAINT fk_campanias_empresa
+        FOREIGN KEY (id_empresa)
+        REFERENCES empresas(id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
 
-ALTER TABLE `posts`
-  ADD CONSTRAINT `fk_post_empresa` FOREIGN KEY (`id_empresa`) REFERENCES `empresas` (`id`) ON DELETE CASCADE;
+-- =====================================================
+-- 7. GENERACIONES DE CONTENIDO
+-- Preparado para la futura conexion con IA
+-- =====================================================
 
-COMMIT;
+CREATE TABLE IF NOT EXISTS generaciones (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_empresa INT UNSIGNED NOT NULL,
+    id_usuario INT UNSIGNED NULL,
+    id_catalogo INT UNSIGNED NULL,
+    id_publico INT UNSIGNED NULL,
+    id_campania INT UNSIGNED NULL,
+    formato VARCHAR(80) NOT NULL,
+    canal VARCHAR(60) NOT NULL,
+    objetivo VARCHAR(150) NULL,
+    tema VARCHAR(500) NOT NULL,
+    proveedor VARCHAR(40) NOT NULL,
+    modelo VARCHAR(100) NOT NULL,
+    contexto_json LONGTEXT NULL,
+    prompt LONGTEXT NOT NULL,
+    respuesta LONGTEXT NOT NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+    PRIMARY KEY (id),
+    INDEX ix_generaciones_empresa (id_empresa),
+
+    CONSTRAINT fk_generaciones_empresa
+        FOREIGN KEY (id_empresa)
+        REFERENCES empresas(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_generaciones_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuarios(id_usuario)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_generaciones_catalogo
+        FOREIGN KEY (id_catalogo)
+        REFERENCES catalogo_items(id)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_generaciones_publico
+        FOREIGN KEY (id_publico)
+        REFERENCES publicos_objetivo(id)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_generaciones_campania
+        FOREIGN KEY (id_campania)
+        REFERENCES campanias(id)
+        ON DELETE SET NULL
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- 8. CONTENIDOS COMERCIALES
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS posts (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_empresa INT UNSIGNED NOT NULL,
+    canal VARCHAR(50) NOT NULL,
+    objetivo VARCHAR(150) NOT NULL DEFAULT '',
+    tema VARCHAR(500) NOT NULL DEFAULT '',
+    texto TEXT NOT NULL,
+    imagen_url MEDIUMTEXT NULL,
+    prompt_imagen TEXT NULL,
+    estado ENUM('draft','approved','discarded')
+        NOT NULL DEFAULT 'draft',
+    formato VARCHAR(80) NOT NULL DEFAULT 'publicacion',
+    id_campania INT UNSIGNED NULL,
+    id_catalogo INT UNSIGNED NULL,
+    id_publico INT UNSIGNED NULL,
+    id_generacion INT UNSIGNED NULL,
+    actualizado_en TIMESTAMP NOT NULL
+        DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+    INDEX ix_posts_empresa_fecha
+        (id_empresa, actualizado_en),
+
+    CONSTRAINT fk_posts_empresa
+        FOREIGN KEY (id_empresa)
+        REFERENCES empresas(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_posts_campania
+        FOREIGN KEY (id_campania)
+        REFERENCES campanias(id)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_posts_catalogo
+        FOREIGN KEY (id_catalogo)
+        REFERENCES catalogo_items(id)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_posts_publico
+        FOREIGN KEY (id_publico)
+        REFERENCES publicos_objetivo(id)
+        ON DELETE SET NULL,
+
+    CONSTRAINT fk_posts_generacion
+        FOREIGN KEY (id_generacion)
+        REFERENCES generaciones(id)
+        ON DELETE SET NULL
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- 9. HISTORIAL DE VERSIONES
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS versiones_post (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_post INT UNSIGNED NOT NULL,
+    numero INT UNSIGNED NOT NULL,
+    texto LONGTEXT NOT NULL,
+    origen VARCHAR(30) NOT NULL DEFAULT 'manual',
+    id_usuario INT UNSIGNED NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_version (id_post, numero),
+
+    CONSTRAINT fk_version_post
+        FOREIGN KEY (id_post)
+        REFERENCES posts(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_version_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuarios(id_usuario)
+        ON DELETE SET NULL
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================
+-- 10. EVALUACIONES COMERCIALES
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS evaluaciones (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_empresa INT UNSIGNED NOT NULL,
+    id_post INT UNSIGNED NOT NULL,
+    numero_version INT UNSIGNED NOT NULL,
+    id_usuario INT UNSIGNED NULL,
+    impresiones INT UNSIGNED NOT NULL DEFAULT 0,
+    interacciones INT UNSIGNED NOT NULL DEFAULT 0,
+    clics INT UNSIGNED NOT NULL DEFAULT 0,
+    conversiones INT UNSIGNED NOT NULL DEFAULT 0,
+    observaciones TEXT NULL,
+    creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+    INDEX ix_evaluaciones_empresa (id_empresa),
+
+    CONSTRAINT fk_evaluaciones_empresa
+        FOREIGN KEY (id_empresa)
+        REFERENCES empresas(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_evaluaciones_post
+        FOREIGN KEY (id_post)
+        REFERENCES posts(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_evaluaciones_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuarios(id_usuario)
+        ON DELETE SET NULL
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+COLLATE=utf8mb4_unicode_ci;

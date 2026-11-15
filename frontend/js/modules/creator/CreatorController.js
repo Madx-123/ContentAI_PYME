@@ -4,6 +4,7 @@ import { escapeHtml as h, toHandle } from '../../core/utils.js';
 import { notify } from '../../ui/toast.js';
 import { buildCopy } from './engine.js';
 import { previewView } from './previews.js';
+import { buildVisualDataUri } from './visualBuilder.js';
 
 export default class CreatorController {
   constructor(container) {
@@ -11,6 +12,8 @@ export default class CreatorController {
     this.companyData = null;
     this.currentChannel = 'Facebook';
     this.variantCount = 0;
+    this.generationId = null;
+    this.generatedVariants = null;
     this.currentImage = '';
     this.currentImagePrompt = '';
     this.currentImageStyle = 'dark';
@@ -29,6 +32,7 @@ export default class CreatorController {
 
       this.companyData = response.company;
       this.container.querySelector('#display-tone').textContent = this.companyData.tone;
+      await this.loadContextOptions();
 
       this.bindEvents();
       this.updateCounters();
@@ -39,6 +43,61 @@ export default class CreatorController {
     }
   }
 
+  async loadContextOptions() {
+    const fill = (selector, rows, label) => {
+      const select = this.container.querySelector(selector);
+      select.replaceChildren(select.options[0]);
+      rows.forEach(item => {
+        const option = document.createElement('option');
+        option.value = item.id;
+        option.textContent = label(item);
+        select.append(option);
+      });
+    };
+    try {
+      const [catalog, audiences, campaigns, mode] = await Promise.all([
+        ApiClient.getCatalog(), ApiClient.getAudiences(), ApiClient.getCampaigns(),
+        ApiClient.request('/generar/configuracion')
+      ]);
+      fill('#input-catalog', catalog.items || [], item => `${item.tipo === 'servicio' ? 'Servicio' : 'Producto'} · ${item.nombre}`);
+      fill('#input-audience', audiences.items || [], item => item.nombre);
+      fill('#input-campaign', campaigns.items || [], item => item.nombre);
+      this.container.querySelector('#generator-mode').textContent = mode.provider === 'demo'
+        ? 'Modo demostración: se usarán plantillas contextualizadas. Configura OPENAI_API_KEY en el servidor para activar IA real.'
+        : 'Generación mediante IA habilitada. Los datos registrados de tu negocio servirán de contexto.';
+    } catch (error) { notify('No se pudo cargar todo el contexto: ' + error.message,'error'); }
+  }
+
+  currentBrief(variant = 0) {
+    const topicInput = this.container.querySelector('#input-topic');
+    if (!topicInput.value.trim()) {
+      topicInput.value = `Conoce la propuesta de ${this.companyData.name}: ${this.companyData.offer}`;
+      this.updateCounters();
+    }
+    return {
+      topic: topicInput.value, objective: this.container.querySelector('#input-objective').value,
+      channel: this.currentChannel, format: this.container.querySelector('#input-format').value,
+      catalogId: this.container.querySelector('#input-catalog').value,
+      audienceId: this.container.querySelector('#input-audience').value,
+      campaignId: this.container.querySelector('#input-campaign').value,
+      variant
+    };
+  }
+
+  async requestVariants() {
+    const button = this.container.querySelector('#btn-quick-variants');
+    const refresh = this.container.querySelector('#btn-refresh-variants');
+    button.disabled = refresh.disabled = true;
+    try {
+      const result = await Promise.all([0, 1, 2].map(i => ApiClient.generate(this.currentBrief(this.variantCount + i))));
+      this.generatedVariants = result;
+      this.renderVariantsComparison(result);
+      this.switchPanel('panel-variants');
+      notify('Tres propuestas generadas con el contexto empresarial.', 'success');
+    } catch (error) { notify('No se pudieron generar las variantes: ' + error.message, 'error'); }
+    finally { button.disabled = refresh.disabled = false; }
+  }
+
   switchPanel(panelId) {
     this.container.querySelectorAll('.ws-tool-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.panelTarget === panelId);
@@ -47,7 +106,7 @@ export default class CreatorController {
       panel.classList.toggle('active', panel.id === panelId);
     });
     if (panelId === 'panel-variants') {
-      this.renderVariantsComparison();
+      this.renderVariantsComparison(this.generatedVariants);
     }
   }
 
@@ -64,6 +123,7 @@ export default class CreatorController {
         e.currentTarget.classList.add('active');
         this.currentChannel = e.currentTarget.dataset.channel;
         this.container.querySelector('#preview-active-channel').textContent = this.currentChannel;
+        this.generatedVariants = null;
         this.renderVariantsComparison();
         this.updatePreview();
       });
@@ -79,25 +139,11 @@ export default class CreatorController {
     });
 
     // 4. Generar copy principal y abrir comparador A/B/C
-    this.container.querySelector('#btn-generate').addEventListener('click', () => {
-      this.generateText();
-      notify(`Copy generado para ${this.currentChannel}.`, 'success');
-    });
-
-    this.container.querySelector('#btn-quick-variants').addEventListener('click', () => {
-      const topicInput = this.container.querySelector('#input-topic');
-      if (!topicInput.value.trim()) {
-        topicInput.value = `Conoce la propuesta de ${this.companyData.name}: ${this.companyData.offer}`;
-        this.updateCounters();
-      }
-      this.switchPanel('panel-variants');
-      notify('3 variantes generadas para comparar.', 'success');
-    });
-
+    this.container.querySelector('#btn-generate').addEventListener('click', () => this.generateText());
+    this.container.querySelector('#btn-quick-variants').addEventListener('click', () => this.requestVariants());
     this.container.querySelector('#btn-refresh-variants').addEventListener('click', () => {
-      this.variantCount++;
-      this.renderVariantsComparison();
-      notify('Variantes actualizadas.', 'info');
+      this.variantCount += 3;
+      this.requestVariants();
     });
 
     // 5. Utilidades del editor en vivo
@@ -114,11 +160,11 @@ export default class CreatorController {
     this.container.querySelector('#btn-variant').addEventListener('click', () => {
       this.variantCount++;
       this.generateText();
-      notify('Se aplicó otra variante.', 'info');
     });
 
     this.container.querySelector('#btn-clear').addEventListener('click', () => {
       inputText.value = '';
+      this.generationId = null;
       this.updateCounters();
       this.updatePreview();
     });
@@ -183,7 +229,7 @@ export default class CreatorController {
         this.currentImageStyle = btn.dataset.imgStyle;
         if (this.currentImage.startsWith('data:image/svg+xml')) {
           const promptText = this.container.querySelector('#input-image-prompt').value.trim() || this.companyData.name;
-          this.currentImage = this.buildAiVisualDataUri(promptText, this.currentImageStyle);
+          this.currentImage = buildVisualDataUri(promptText, this.currentImageStyle, this.companyData);
           this.updatePreview();
         }
       });
@@ -195,10 +241,10 @@ export default class CreatorController {
     this.container.querySelector('#btn-generate-image').addEventListener('click', () => {
       const promptText = promptInput.value.trim() || this.container.querySelector('#input-topic').value.trim() || this.companyData.offer || this.companyData.name;
       this.currentImagePrompt = promptText;
-      this.currentImage = this.buildAiVisualDataUri(promptText, this.currentImageStyle);
+      this.currentImage = buildVisualDataUri(promptText, this.currentImageStyle, this.companyData);
       removeImgBtn.style.display = 'inline-flex';
       this.updatePreview();
-      notify('Arte visual generado en el simulador.', 'success');
+      notify('Simulación visual generada (no es una imagen creada por IA).', 'info');
     });
 
     this.container.querySelectorAll('[data-preset]').forEach(btn => {
@@ -218,18 +264,17 @@ export default class CreatorController {
       });
     });
 
-    this.container.querySelector('#input-upload-image').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
+    this.container.querySelector('#input-upload-image').addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        this.currentImage = String(ev.target?.result || '');
+      try {
+        const response = await ApiClient.request('/posts/imagen','POST',{image:file});
+        this.currentImage = response.url;
         this.currentImagePrompt = `Imagen subida: ${file.name}`;
         removeImgBtn.style.display = 'inline-flex';
         this.updatePreview();
-        notify('Fotografía cargada en el simulador.', 'success');
-      };
-      reader.readAsDataURL(file);
+        notify('Fotografía almacenada y aplicada a la publicación.','success');
+      } catch (error) { notify(error.message,'error'); }
     });
 
     removeImgBtn.addEventListener('click', () => {
@@ -267,7 +312,7 @@ export default class CreatorController {
     this.container.querySelector('#btn-save-approved').addEventListener('click', () => this.savePost('approved'));
   }
 
-  renderVariantsComparison() {
+  renderVariantsComparison(generated = null) {
     const container = this.container.querySelector('#variants-list-container');
     if (!container || !this.companyData) return;
 
@@ -280,12 +325,13 @@ export default class CreatorController {
       { badge: 'VARIANTE C · CERCANA', desc: 'Centrada en la propuesta de valor de tu negocio' }
     ];
 
-    const variants = [
+    const localVariants = [
       buildCopy({ channel: this.currentChannel, objective, topic }, this.companyData, this.variantCount),
       buildCopy({ channel: this.currentChannel, objective, topic }, this.companyData, this.variantCount + 1),
       `**${topic}**\n\nEn ${this.companyData.name} nos enfocamos en brindarte ${this.companyData.differentiator || this.companyData.offer}.\n\nContáctanos para asesorarte hoy mismo.\n\n#${toHandle(this.companyData.name)} #PYMES`
     ];
 
+    const variants = generated ? generated.map(item => item.text) : localVariants;
     container.innerHTML = variants.map((vText, idx) => `
       <article class="ws-variant-card">
         <div class="ws-variant-top">
@@ -303,46 +349,13 @@ export default class CreatorController {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.variantIndex);
         this.container.querySelector('#input-text').value = variants[idx];
+        this.generationId = generated?.[idx]?.generationId || null;
         this.updateCounters();
         this.updatePreview();
         this.switchPanel('panel-copy');
         notify(`Variante ${['A', 'B', 'C'][idx]} enviada al editor.`, 'success');
       });
     });
-  }
-
-  buildAiVisualDataUri(promptText, style = 'dark') {
-    const brand = (this.companyData?.name || 'ContentAI').replace(/[<>&"']/g, '');
-    const sector = (this.companyData?.sector || 'PYMES').replace(/[<>&"']/g, '');
-    const cleanPrompt = String(promptText).replace(/[<>&"']/g, '');
-    const line1 = cleanPrompt.slice(0, 28);
-    const line2 = cleanPrompt.slice(28, 56);
-
-    const palettes = {
-      dark: { bg1: '#111317', bg2: '#1f242d', accent: '#d7e86b', text: '#ffffff', sub: '#9ca3af', btnBg: '#ffffff', btnInk: '#111317' },
-      editorial: { bg1: '#f5f6f1', bg2: '#e9f0dc', accent: '#3767ec', text: '#111317', sub: '#525866', btnBg: '#111317', btnInk: '#ffffff' },
-      Cobalt: { bg1: '#1d4ed8', bg2: '#1e3a8a', accent: '#d7e86b', text: '#ffffff', sub: '#dbeafe', btnBg: '#d7e86b', btnInk: '#111317' }
-    };
-    const p = palettes[style] || palettes.dark;
-
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
-      <defs>
-        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="${p.bg1}"/>
-          <stop offset="100%" stop-color="${p.bg2}"/>
-        </linearGradient>
-      </defs>
-      <rect width="800" height="800" fill="url(#g)"/>
-      <circle cx="690" cy="120" r="190" fill="${p.accent}" opacity="0.16"/>
-      <rect x="64" y="64" width="672" height="672" rx="34" fill="none" stroke="${p.text}" stroke-opacity="0.14" stroke-width="2"/>
-      <text x="105" y="145" fill="${p.accent}" font-family="Arial, sans-serif" font-size="21" font-weight="bold" letter-spacing="4">${brand.toUpperCase()}</text>
-      <text x="105" y="370" fill="${p.text}" font-family="Georgia, serif" font-size="52">${line1}</text>
-      <text x="105" y="435" fill="${p.text}" font-family="Georgia, serif" font-size="52">${line2}</text>
-      <text x="105" y="510" fill="${p.sub}" font-family="Arial, sans-serif" font-size="22">${sector} · ${this.companyData?.city || 'Atención personalizada'}</text>
-      <rect x="105" y="605" width="240" height="58" rx="29" fill="${p.btnBg}"/>
-      <text x="225" y="641" text-anchor="middle" fill="${p.btnInk}" font-family="Arial, sans-serif" font-size="19" font-weight="bold">Conoce más →</text>
-    </svg>`;
-    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   }
 
   updateCounters() {
@@ -357,25 +370,21 @@ export default class CreatorController {
     if (wordCounter) wordCounter.textContent = `${words} palabras · ${text.length} caracteres`;
   }
 
-  generateText() {
-    const topicInput = this.container.querySelector('#input-topic');
-    if (!topicInput.value.trim()) {
-      topicInput.value = `Conoce la propuesta de ${this.companyData.name}: ${this.companyData.offer}`;
+  async generateText() {
+    const button = this.container.querySelector('#btn-generate');
+    button.disabled = true;
+    try {
+      const response = await ApiClient.generate(this.currentBrief(this.variantCount));
+      this.generationId = response.generationId;
+      this.container.querySelector('#input-text').value = response.text;
+      this.container.querySelector('#generator-mode').textContent = response.mode === 'demo'
+        ? 'Resultado de demostración con datos del negocio; no proviene de un modelo de IA.'
+        : `Contenido generado mediante ${response.model}. Revisa los datos antes de aprobar.`;
       this.updateCounters();
-    }
-
-    const topic = topicInput.value;
-    const objective = this.container.querySelector('#input-objective').value;
-
-    const generatedText = buildCopy(
-      { channel: this.currentChannel, objective, topic },
-      this.companyData,
-      this.variantCount
-    );
-
-    this.container.querySelector('#input-text').value = generatedText;
-    this.updateCounters();
-    this.updatePreview();
+      this.updatePreview();
+      notify(response.mode === 'demo' ? 'Propuesta contextualizada de demostración.' : 'Contenido generado con IA.', 'success');
+    } catch (error) { notify('Error al generar: ' + error.message,'error'); }
+    finally { button.disabled = false; }
   }
 
   updatePreview() {
@@ -401,6 +410,11 @@ export default class CreatorController {
       text,
       image: this.currentImage,
       imagePrompt: this.currentImagePrompt,
+      format: this.container.querySelector('#input-format').value,
+      catalogId: this.container.querySelector('#input-catalog').value,
+      audienceId: this.container.querySelector('#input-audience').value,
+      campaignId: this.container.querySelector('#input-campaign').value,
+      generationId: this.generationId,
       status
     };
 

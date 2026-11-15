@@ -109,10 +109,30 @@ export default class OnboardingController {
       rail.classList.toggle('active', index === this.currentStep);
       rail.classList.toggle('done', index < this.currentStep);
     });
+    if (this.currentStep === this.totalSteps - 1) this.renderSummary();
     this.container.querySelector('#ui-step-number').textContent = this.currentStep + 1;
     this.btnPrev.style.display = this.currentStep === 0 ? 'none' : 'block';
     this.btnNext.style.display = this.currentStep === this.totalSteps - 1 ? 'none' : 'block';
     this.btnSubmit.style.display = this.currentStep === this.totalSteps - 1 ? 'block' : 'none';
+  }
+
+  renderSummary() {
+    const summary = this.container.querySelector('#onboarding-summary');
+    if (!summary) return;
+    const fields = [
+      ['Empresa', 'nombre'], ['Actividad', 'sector'], ['Ciudad', 'ciudad'],
+      ['Productos / servicios', 'productos'], ['Público', 'clientes'], ['Tono', 'tono']
+    ];
+    summary.replaceChildren(...fields.map(([label, field]) => {
+      const row = document.createElement('div');
+      row.className = 'summary-row';
+      const title = document.createElement('span');
+      title.textContent = label;
+      const value = document.createElement('b');
+      value.textContent = this.form.elements.namedItem(field)?.value || 'No especificado';
+      row.append(title, value);
+      return row;
+    }));
   }
 
   async saveCompany() {

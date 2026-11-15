@@ -123,10 +123,30 @@
         <div class="ws-panel-card">
           <div class="ws-panel-head">
             <div>
-              <span class="ws-kicker-sm">MÓDULO 01 · GENERACIÓN DE TEXTO</span>
+              <span class="ws-kicker-sm">MÓDULO 01 · GENERACIÓN CONTEXTUALIZADA</span>
               <h2>Configura el briefing de tu publicación</h2>
               <p>Define el objetivo comercial y describe la idea principal para que ContentAI estructure el mensaje.</p>
             </div>
+          </div>
+
+          <div class="ws-field-group">
+            <label class="ws-label">Contextualización comercial</label>
+            <div class="ca-generador-fields">
+              <label>Formato de contenido
+                <select id="input-format">
+                  <option value="publicacion">Publicación para redes</option><option value="descripcion_producto">Descripción de producto</option>
+                  <option value="descripcion_servicio">Descripción de servicio</option><option value="anuncio">Anuncio publicitario</option>
+                  <option value="correo">Correo comercial</option><option value="articulo">Artículo</option>
+                  <option value="promocion">Mensaje promocional</option><option value="web">Texto para web</option>
+                  <option value="landing">Landing page</option><option value="titulo">Título</option>
+                  <option value="cta">Llamada a la acción</option><option value="ideas">Ideas para campañas</option>
+                </select>
+              </label>
+              <label>Producto o servicio<select id="input-catalog"><option value="">Perfil general</option></select></label>
+              <label>Público objetivo<select id="input-audience"><option value="">Público del perfil</option></select></label>
+              <label>Campaña<select id="input-campaign"><option value="">Sin campaña</option></select></label>
+            </div>
+            <small id="generator-mode" style="display:block;margin-top:12px;color:#6c7480;line-height:1.6" aria-live="polite">Consultando proveedor de contenido...</small>
           </div>
 
           <div class="ws-field-group">
@@ -163,10 +183,10 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="m12 3 1.9 5.8L20 10.7l-6.1 1.9L12 18.4l-1.9-5.8L4 10.7l6.1-1.9Z"/>
               </svg>
-              <span>Generar copy con IA</span>
+              <span>Generar contenido contextualizado</span>
             </button>
             <button id="btn-quick-variants" class="ws-btn-outline-lg" type="button">
-              <span>Generar 3 variantes A/B/C</span>
+              <span>Comparar 3 variantes contextualizadas</span>
             </button>
           </div>
         </div>

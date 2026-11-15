@@ -39,7 +39,7 @@ export default class DashboardController {
       
       const totalPosts = posts.length;
       const approvedPosts = posts.filter(p => p.status === 'approved').length;
-      const draftPosts = totalPosts - approvedPosts;
+      const draftPosts = posts.filter(p => p.status === 'draft').length;
 
       this.container.querySelector('#metric-posts').textContent = totalPosts;
       this.container.querySelector('#metric-approved').textContent = approvedPosts;
@@ -72,12 +72,15 @@ export default class DashboardController {
           <small>${h(post.channel)}</small>
         </span>
         <span class="tag tag--${post.status === 'approved' ? 'approved' : 'draft'}">
-          ${post.status === 'approved' ? 'Aprobado' : 'Borrador'}
+          ${post.status === 'approved' ? 'Aprobado' : post.status === 'discarded' ? 'Descartado' : 'Borrador'}
         </span>
       </button>
     `).join('');
 
     container.innerHTML = html;
+    container.querySelectorAll('[data-id]').forEach(button => {
+      button.addEventListener('click', () => appRouter.navigate('/biblioteca'));
+    });
   }
 
   bindEvents() {

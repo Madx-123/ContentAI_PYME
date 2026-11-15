@@ -7,11 +7,20 @@ export default class LayoutController {
     this.bindEvents();
     this.loadUserData();
     this.highlightActiveLink();
-    window.addEventListener('hashchange', () => this.highlightActiveLink());
+    this.onHashChange = () => this.highlightActiveLink();
+    window.addEventListener('hashchange', this.onHashChange);
   }
 
   highlightActiveLink() {
     const currentHash = window.location.hash || '#/dashboard';
+    const titles = {
+      '#/dashboard':'Centro de control', '#/crear':'Estudio IA', '#/biblioteca':'Biblioteca',
+      '#/perfil':'Perfil empresarial', '#/catalogo':'Productos y servicios',
+      '#/publicos':'Público objetivo', '#/marca':'Identidad de marca',
+      '#/campanias':'Campañas comerciales', '#/evaluaciones':'Evaluaciones', '#/equipo':'Mi equipo'
+    };
+    const breadcrumb = this.container.querySelector('.breadcrumb strong');
+    if (breadcrumb) breadcrumb.textContent = titles[currentHash] || 'ContentAI-PYME';
     this.container.querySelectorAll('.side-link').forEach(link => {
       link.classList.toggle('active', link.getAttribute('href') === currentHash);
     });
@@ -21,13 +30,10 @@ export default class LayoutController {
     try {
       const session = await ApiClient.request('/session', 'GET');
       
-      // REVISIÓN: Esto imprimirá en la consola (F12) los datos de Javier
-      console.log("DATOS DE SESIÓN:", session.user);
-
       if (session.user) {
         this.container.querySelector('#layout-user-name').textContent = session.user.name.split(' ')[0];
         
-        // OPCIÓN NUCLEAR: Si es empleado, destruye los botones del menú para siempre
+        // El servidor verifica permisos en cada operación; el menú solo refleja el rol.
         if (session.user.rol === 'empleado') {
           this.container.querySelectorAll('.admin-only').forEach(el => el.remove());
         }
@@ -41,6 +47,8 @@ export default class LayoutController {
       console.error("Error cargando datos del layout", e);
     }
   }
+
+  destroy() { window.removeEventListener('hashchange', this.onHashChange); }
 
   bindEvents() {
     // Manejar menú móvil

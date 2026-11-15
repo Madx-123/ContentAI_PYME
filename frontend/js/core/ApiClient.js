@@ -7,7 +7,7 @@ export const ApiClient = {
     const options = {
       method,
       credentials: 'same-origin',
-      headers: { Accept: 'application/json' }
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
     };
     if (data !== null) {
       const formData = new FormData();
@@ -19,7 +19,8 @@ export const ApiClient = {
 
     let response;
     try {
-      response = await fetch(`${API_URL}?route=${encodeURIComponent(endpoint)}`, options);
+      const [routePath, query = ''] = endpoint.split('?');
+      response = await fetch(`${API_URL}?route=${encodeURIComponent(routePath)}${query ? `&${query}` : ''}`, options);
     } catch (error) {
       throw new Error('No se pudo conectar con PHP. Abre el proyecto desde Apache/XAMPP, no desde Live Server.');
     }
@@ -38,5 +39,12 @@ export const ApiClient = {
   },
   login(correo, password) { return this.request('/login', 'POST', { correo, password }); },
   register(nombre, correo, password) { return this.request('/registro', 'POST', { nombre, correo, password }); },
-  getCompany() { return this.request('/empresa', 'GET'); }
+  getCompany() { return this.request('/empresa', 'GET'); },
+  getCatalog() { return this.request('/catalogo'); },
+  getCampaigns() { return this.request('/campanias'); },
+  getAudiences() { return this.request('/publicos'); },
+  generate(data) { return this.request('/generar', 'POST', data); },
+  getPosts() { return this.request('/posts'); },
+  getVersions(id) { return this.request(`/posts/versiones?id=${encodeURIComponent(id)}`); },
+  getEvaluations() { return this.request('/evaluaciones'); }
 };

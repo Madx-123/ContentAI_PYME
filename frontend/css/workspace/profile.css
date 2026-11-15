@@ -1,0 +1,86 @@
+/* =========================================================
+   ESTILOS ADICIONALES PARA PERFIL / CONTEXTO DE MARCA
+   ========================================================= */
+.ws-profile-page .company-cover-mark {
+  width: 76px;
+  height: 76px;
+  border-radius: 18px;
+  background: var(--ws-ink);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font: 400 32px/1 'Instrument Serif', Georgia, serif;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ws-profile-page .company-cover-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ws-sec-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--ws-pill);
+  color: var(--ws-ink);
+  flex-shrink: 0;
+}
+
+.settings-user-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.settings-user-meta strong {
+  display: block;
+  font: 800 13px/1.3 'Manrope', sans-serif;
+  color: var(--ws-ink);
+}
+
+.settings-user-meta small {
+  font-size: 11px;
+  color: var(--ws-muted);
+}
+
+.file-upload-box {
+  margin-top: 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.file-upload-box input[type="file"] {
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--ws-muted);
+  background: #fcfcfb;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.file-upload-box input[type="file"]::file-selector-button {
+  background: var(--ws-pill);
+  color: var(--ws-ink);
+  border: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font: 700 11px 'Manrope', sans-serif;
+  cursor: pointer;
+  margin-right: 10px;
+  transition: background 0.2s;
+}
+
+.file-upload-box input[type="file"]::file-selector-button:hover {
+  background: #e2e8f0;
+}
+
+
+

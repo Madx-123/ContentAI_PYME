@@ -1,47 +1,52 @@
 <?php
-require_once __DIR__ . '/../controllers/AuthController.php';
-require_once __DIR__ . '/../controllers/EmpresaController.php';
-require_once __DIR__ . '/../controllers/PostController.php';
-require_once __DIR__ . '/../controllers/EquipoController.php';
-
-$route = $_GET['route'] ?? '/';
-$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+declare(strict_types=1);
+/** Mapa único de rutas: ruta => método HTTP => [Controlador, acción]. */
+use App\Core\Http\JsonResponse;
+use App\Modules\Auth\AuthController;
+use App\Modules\Empresa\EmpresaController;
+use App\Modules\Equipo\EquipoController;
+use App\Modules\Contenido\PostController;
+use App\Modules\Catalogo\CatalogoController;
+use App\Modules\Campanias\CampaniasController;
+use App\Modules\Publicos\PublicosController;
+use App\Modules\Marca\MarcaController;
+use App\Modules\Generacion\GeneracionController;
+use App\Modules\Evaluaciones\EvaluacionesController;
 
 $routes = [
-    '/login' => ['POST', AuthController::class, 'login'],
-    '/registro' => ['POST', AuthController::class, 'registro'],
-    '/session' => ['GET', AuthController::class, 'checkSession'],
-    '/logout' => ['POST', AuthController::class, 'logout'],
-    '/empresa' => ['GET' => [EmpresaController::class, 'obtenerEmpresa'], 'POST' => [EmpresaController::class, 'guardarEmpresa']],
-    '/posts' => ['GET' => [PostController::class, 'obtenerPosts'], 'POST' => [PostController::class, 'guardarPost']],
-    '/setup-perfil' => ['POST', AuthController::class, 'setupPerfil'], // El empleado cambia sus datos
-    '/equipo'       => ['GET' => [EquipoController::class, 'listar'], 'POST' => [EquipoController::class, 'crear']],
-    '/facturacion'  => ['GET', EquipoController::class, 'facturacionInfo'],
-    '/equipo'          => ['GET' => [EquipoController::class, 'listar'], 'POST' => [EquipoController::class, 'crear']],
-    '/equipo/eliminar' => ['POST', EquipoController::class, 'eliminar'], // NUEVA RUTA
+    '/login' => ['POST' => [AuthController::class,'login']],
+    '/registro' => ['POST' => [AuthController::class,'registro']],
+    '/session' => ['GET' => [AuthController::class,'checkSession']],
+    '/logout' => ['POST' => [AuthController::class,'logout']],
+    '/setup-perfil' => ['POST' => [AuthController::class,'setupPerfil']],
+    '/perfil/avatar' => ['POST' => [AuthController::class,'avatar']],
+    '/empresa' => ['GET' => [EmpresaController::class,'obtenerEmpresa'], 'POST' => [EmpresaController::class,'guardarEmpresa']],
+    '/empresa/logo' => ['POST' => [EmpresaController::class,'logo']],
+    '/equipo' => ['GET' => [EquipoController::class,'listar'], 'POST' => [EquipoController::class,'crear']],
+    '/equipo/eliminar' => ['POST' => [EquipoController::class,'eliminar']],
+    '/catalogo' => ['GET' => [CatalogoController::class,'listar'], 'POST' => [CatalogoController::class,'guardar']],
+    '/catalogo/archivar' => ['POST' => [CatalogoController::class,'archivar']],
+    '/publicos' => ['GET' => [PublicosController::class,'listar'], 'POST' => [PublicosController::class,'guardar']],
+    '/publicos/archivar' => ['POST' => [PublicosController::class,'archivar']],
+    '/campanias' => ['GET' => [CampaniasController::class,'listar'], 'POST' => [CampaniasController::class,'guardar']],
+    '/campanias/archivar' => ['POST' => [CampaniasController::class,'archivar']],
+    '/marca' => ['GET' => [MarcaController::class,'ver'], 'POST' => [MarcaController::class,'guardar']],
+    '/generar' => ['POST' => [GeneracionController::class,'generar']],
+    '/generar/configuracion' => ['GET' => [GeneracionController::class,'configuracion']],
+    '/posts' => ['GET' => [PostController::class,'obtenerPosts'], 'POST' => [PostController::class,'guardarPost']],
+    '/posts/imagen' => ['POST' => [PostController::class,'subirImagen']],
+    '/posts/editar' => ['POST' => [PostController::class,'editar']],
+    '/posts/estado' => ['POST' => [PostController::class,'estado']],
+    '/posts/versiones' => ['GET' => [PostController::class,'versiones']],
+    '/evaluaciones' => ['GET' => [EvaluacionesController::class,'listar'], 'POST' => [EvaluacionesController::class,'guardar']],
 ];
 
-if (!isset($routes[$route])) {
-    http_response_code(404);
-    echo json_encode(['status' => 'error', 'message' => 'Ruta no encontrada']);
-    return;
+$route = (string)($_GET['route'] ?? '/');
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+if (!isset($routes[$route])) JsonResponse::fail('Ruta no encontrada.',404);
+if (!isset($routes[$route][$method])) {
+    header('Allow: ' . implode(', ', array_keys($routes[$route])));
+    JsonResponse::fail('Método no permitido.',405);
 }
-
-$definition = $routes[$route];
-if (isset($definition[0])) {
-    $allowedMethods = [$definition[0]];
-    $action = $method === $definition[0] ? [$definition[1], $definition[2]] : null;
-} else {
-    $allowedMethods = array_keys($definition);
-    $action = $definition[$method] ?? null;
-}
-
-if (!$action) {
-    http_response_code(405);
-    header('Allow: ' . implode(', ', $allowedMethods));
-    echo json_encode(['status' => 'error', 'message' => 'Método no permitido']);
-    return;
-}
-
-[$className, $methodName] = $action;
-(new $className())->$methodName();
+[$class, $action] = $routes[$route][$method];
+(new $class())->$action();

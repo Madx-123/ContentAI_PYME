@@ -28,7 +28,7 @@ export default class ProfileController {
           avContainer.innerHTML = `<img src="${h(this.userData.avatar)}" alt="Avatar de usuario" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
         }
 
-        // OPCIÓN NUCLEAR PARA EL PERFIL: Destruye botones si es empleado
+        // Los empleados pueden consultar, pero no administrar la empresa.
         if (this.userData.rol === 'empleado') {
            this.container.querySelectorAll('.admin-only').forEach(el => el.remove());
         }
@@ -79,46 +79,52 @@ export default class ProfileController {
       appRouter.navigate('/onboarding');
     });
 
-    // 2. Carga de foto de perfil del usuario
-    const avatarInput = this.container.querySelector('#input-user-avatar');
-    avatarInput?.addEventListener('change', (e) => {
-      const file = e.target.files[0];
+    // 2. Imágenes persistentes: validación real y guardado en servidor.
+    this.container.querySelector('#input-user-avatar')?.addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const base64Img = event.target.result;
-        const avContainer = this.container.querySelector('#user-avatar-preview');
-        avContainer.innerHTML = `<img src="${h(base64Img)}" alt="Avatar de usuario" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-        notify('Foto de perfil actualizada correctamente.', 'success');
-      };
-      reader.readAsDataURL(file);
+      try {
+        const response = await ApiClient.request('/perfil/avatar', 'POST', { avatar: file });
+        this.container.querySelector('#user-avatar-preview').innerHTML = `<img src="${h(response.url)}" alt="Avatar de usuario" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
+        this.userData.avatar = response.url;
+        notify('Foto de perfil guardada.', 'success');
+      } catch (error) { notify(error.message, 'error'); }
     });
 
-    // 3. Carga de logotipo de la marca
-    const logoInput = this.container.querySelector('#input-company-logo');
-    logoInput?.addEventListener('change', (e) => {
-      const file = e.target.files[0];
+    this.container.querySelector('#input-company-logo')?.addEventListener('change', async (event) => {
+      const file = event.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const base64Img = event.target.result;
-        this.companyData.logo = base64Img;
-        const markWrap = this.container.querySelector('#cover-initial-wrap');
-        markWrap.innerHTML = `<img src="${h(base64Img)}" alt="Logotipo de la empresa" style="width:100%;height:100%;object-fit:cover;border-radius:18px;">`;
-        notify('Logotipo de marca actualizado correctamente.', 'success');
-      };
-      reader.readAsDataURL(file);
+      try {
+        const response = await ApiClient.request('/empresa/logo', 'POST', { logo: file });
+        this.container.querySelector('#cover-initial-wrap').innerHTML = `<img src="${h(response.url)}" alt="Logotipo de empresa" style="width:100%;height:100%;object-fit:cover;border-radius:18px;">`;
+        this.companyData.logo = response.url;
+        notify('Logotipo de empresa guardado.', 'success');
+      } catch (error) { notify(error.message, 'error'); }
     });
 
     // 4. Botón Exportar JSON
     this.container.querySelector('#btn-export-data').addEventListener('click', async () => {
       try {
-        const postsRes = await ApiClient.request('/posts', 'GET');
-        
+        const [postsRes, catalog, audiences, campaigns, brand, evaluations] = await Promise.all([
+          ApiClient.getPosts(), ApiClient.getCatalog(), ApiClient.getAudiences(),
+          ApiClient.getCampaigns(), ApiClient.request('/marca'), ApiClient.getEvaluations()
+        ]);
+        const posts = postsRes.posts || [];
+        const versions = {};
+        for (const post of posts) {
+          versions[post.id] = (await ApiClient.getVersions(post.id)).versions || [];
+        }
         const exportData = {
+          fecha_exportacion: new Date().toISOString(),
           usuario: this.userData,
           empresa: this.companyData,
-          publicaciones: postsRes.posts || []
+          catalogo: catalog.items || [],
+          publicos_objetivo: audiences.items || [],
+          campanias: campaigns.items || [],
+          identidad_marca: brand.marca,
+          publicaciones: posts,
+          versiones,
+          evaluaciones: evaluations.items || []
         };
 
         const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });

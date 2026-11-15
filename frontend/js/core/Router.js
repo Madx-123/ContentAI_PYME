@@ -1,12 +1,14 @@
 import { ApiClient } from './ApiClient.js';
 
-const PRIVATE_ROUTES = new Set(['/onboarding', '/dashboard', '/crear', '/biblioteca', '/perfil', '/equipo', '/facturacion']);
+const PRIVATE_ROUTES = new Set(['/onboarding', '/dashboard', '/crear', '/biblioteca', '/perfil', '/equipo', '/catalogo', '/publicos', '/marca', '/campanias', '/evaluaciones']);
 
 export class Router {
   constructor(routes) {
     this.routes = routes;
     this.appContainer = document.getElementById('app');
     this.navigationId = 0;
+    this.activeController = null;
+    this.layoutController = null;
     
     window.addEventListener('hashchange', () => this.loadRoute());
   }
@@ -57,15 +59,20 @@ export class Router {
       
       if (navigationId !== this.navigationId) return;
       
+      this.activeController?.destroy?.();
+      this.activeController = null;
       if (route.requiresLayout) {
         if (layoutHtml !== null) {
           this.appContainer.innerHTML = layoutHtml;
           const { default: LayoutController } = await import('../modules/layout/LayoutController.js');
           if (navigationId !== this.navigationId) return;
-          new LayoutController(this.appContainer);
+          this.layoutController?.destroy?.();
+          this.layoutController = new LayoutController(this.appContainer);
         }
         targetContainer = document.getElementById('module-content');
       } else {
+        this.layoutController?.destroy?.();
+        this.layoutController = null;
         this.appContainer.innerHTML = '';
       }
       
@@ -74,7 +81,7 @@ export class Router {
       if (route.controller) {
         const { default: Controller } = await import(route.controller);
         if (navigationId !== this.navigationId) return;
-        new Controller(targetContainer);
+        this.activeController = new Controller(targetContainer);
       }
     } catch (error) {
       if (navigationId !== this.navigationId) return;
