@@ -1,0 +1,19 @@
+/* ContentAI-PYME - una entrada, una responsabilidad por hoja. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap');
+@import url("./core/tokens.css");
+@import url("./core/base.css");
+@import url("./shared/components.css");
+@import url("./shared/previews.css");
+@import url("./shared/utilities.css");
+@import url("./shared/commercial.css");
+@import url("./layout/workspace.css");
+@import url("./shared/workspace.css");
+@import url("./modules/onboarding/styles.css");
+@import url("./modules/landing/styles.css");
+@import url("./modules/auth/styles.css");
+@import url("./modules/dashboard/styles.css");
+@import url("./modules/studio/styles.css");
+@import url("./modules/library/styles.css");
+@import url("./modules/profile/styles.css");
+@import url("./modules/evaluaciones/styles.css");
+@import url("./layout/sidebar.css");

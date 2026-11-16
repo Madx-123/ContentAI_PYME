@@ -1,0 +1,21 @@
+/* Reglas responsive compartidas en los componentes activos | estilos exclusivos de esta vista. */
+
+
+/* Diseño adaptable */
+/* Adaptación responsive */
+
+@media (max-width:800px) {
+  .container {
+    width: min(100% - 32px,1200px);
+  }
+
+  .workspace {
+    margin-left: 0;
+  }
+}
+
+@media (max-width:600px) {
+  .card-heading {
+    padding: 20px 17px 16px;
+  }
+}

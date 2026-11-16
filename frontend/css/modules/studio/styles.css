@@ -1,3 +1,254 @@
+/* STUDIO | estilos exclusivos de esta vista. */
+
+
+/* Estructura de la vista */
+/* Estilos base de la vista */
+
+.form-card>.field-block,.form-card>.form-grid,.form-card>.idea-row,.form-card>.generate-btn {
+  margin-left: 24px;
+  margin-right: 24px;
+}
+
+.form-card>.form-grid {
+  margin-bottom: 20px;
+}
+
+.platform-button {
+  border: 1px solid var(--line-strong);
+  background: white;
+  min-height: 72px;
+  border-radius: 10px;
+  color: #69708a;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.platform-button:hover {
+  border-color: #a99aef;
+  background: #faf9ff;
+}
+
+.platform-button.active {
+  border-color: #9279e9;
+  background: #f1edff;
+  color: var(--primary);
+}
+
+.spinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid #fff8;
+  border-top-color: #fff;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.live-preview {
+  min-height: 485px;
+  padding: 17px 22px 20px;
+  background: #f1f3f8;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: hidden;
+}
+
+
+/* Diseño adaptable */
+/* Adaptación responsive */
+
+@media (max-width:1040px) {
+  .live-preview {
+    min-height: 440px;
+  }
+}
+
+@media (max-width:600px) {
+  .form-card>.field-block,.form-card>.form-grid,.form-card>.idea-row,.form-card>.generate-btn {
+    margin-left: 17px;
+    margin-right: 17px;
+  }
+
+  .platform-button {
+    padding: 4px;
+    min-height: 60px;
+    font-size: 9px;
+  }
+
+  .platform-button .icon {
+    width: 16px;
+  }
+
+  .editor-footer .btn {
+    padding: 9px;
+    font-size: 10px;
+  }
+
+  .live-preview {
+    padding: 13px;
+    min-height: 440px;
+  }
+}
+
+@media (max-width:380px) {
+  .platform-button span {
+    display: none;
+  }
+
+  .platform-button {
+    min-height: 44px;
+  }
+}
+
+
+/* Elementos visuales */
+/* Componentes visuales activos */
+
+.company-cover-mark {
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.company-cover-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.attachment-heading .field-label {
+  margin: 0 0 5px;
+}
+
+.social-uploaded-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.facebook-image.has-uploaded-image {
+  display: block;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  background: #f5f5f5;
+}
+
+.facebook-image.has-uploaded-image img {
+  width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+}
+
+.ig-image.has-uploaded-image {
+  display: flex;
+  padding: 0;
+  background: #f5f5f5;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+
+.ig-image.has-uploaded-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.wa-bubble>.social-uploaded-image {
+  max-height: 320px;
+  object-fit: contain;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.email-template>.social-uploaded-image {
+  max-height: 360px;
+  object-fit: contain;
+  margin: 16px 0;
+}
+
+.preview-tiktok.has-uploaded-image {
+  isolation: isolate;
+  background: #16161a;
+}
+
+.tt-uploaded-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  z-index: -2;
+}
+
+.preview-tiktok.has-uploaded-image::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#0006,transparent 25%,transparent 48%,#000c);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.preview-tiktok.has-uploaded-image .tt-top,.preview-tiktok.has-uploaded-image .tt-actions,.preview-tiktok.has-uploaded-image .tt-bottom,.preview-tiktok.has-uploaded-image .tt-bar {
+  z-index: 1;
+}
+
+.ig-image.has-uploaded-image {
+  height: auto;
+}
+
+.ig-image.has-uploaded-image::before,.ig-image.has-uploaded-image::after {
+  display: none;
+}
+
+.wa-bubble:has(>.social-uploaded-image) {
+  max-height: none;
+}
+
+
+/* Formularios comerciales */
+/* Formularios y paneles comerciales */
+
+.ca-generador-fields {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.ca-generador-fields label {
+  display: grid;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #474c54;
+}
+
+.ca-generador-fields select {
+  min-width: 0;
+  border: 1px solid #dde0e7;
+  border-radius: 10px;
+  background: #fff;
+  padding: 10px;
+  font-size: 12px;
+  width: 100%;
+}
+
+
+/* Editor del estudio */
 /* =========================================================
    6. ESTACIÓN DE TRABAJO FULL-SCREEN (#/crear)
    Usa el 100% de la pantalla; Panel Derecho 100% Inmóvil
@@ -64,7 +315,7 @@
 
 .ws-studio-title h1 {
   margin: 0;
-  font: 800 18px/1 'Manrope', sans-serif;
+  font: 800 18px/1 "Manrope", sans-serif;
   letter-spacing: -0.03em;
   color: var(--ws-ink);
 }
@@ -102,7 +353,7 @@
   border-radius: 999px;
   background: transparent;
   color: #525866;
-  font: 700 12px/1 'Manrope', sans-serif;
+  font: 700 12px/1 "Manrope", sans-serif;
   display: inline-flex;
   flex-direction: row;
   align-items: center;
@@ -140,7 +391,7 @@
   border-radius: 999px;
   background: #ffffff;
   color: var(--ws-ink);
-  font: 700 12px/1 'Manrope', sans-serif;
+  font: 700 12px/1 "Manrope", sans-serif;
 }
 
 .ws-btn-ghost:hover {
@@ -154,7 +405,7 @@
   border-radius: 999px;
   background: var(--ws-ink);
   color: #ffffff;
-  font: 700 12px/1 'Manrope', sans-serif;
+  font: 700 12px/1 "Manrope", sans-serif;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -193,7 +444,7 @@
 }
 
 .ws-rail-group-label {
-  font: 800 9.5px/1 'Manrope', sans-serif;
+  font: 800 9.5px/1 "Manrope", sans-serif;
   letter-spacing: 0.16em;
   color: #9ca3af;
   padding: 0 10px 8px;
@@ -232,7 +483,7 @@
 
 .ws-tool-btn strong {
   display: block;
-  font: 800 12.5px/1.25 'Manrope', sans-serif;
+  font: 800 12.5px/1.25 "Manrope", sans-serif;
 }
 
 .ws-tool-btn small {
@@ -299,7 +550,7 @@
 
 .ws-kicker-sm {
   display: inline-block;
-  font: 800 10px/1 'Manrope', sans-serif;
+  font: 800 10px/1 "Manrope", sans-serif;
   letter-spacing: 0.14em;
   color: var(--ws-blue);
   margin-bottom: 6px;
@@ -307,7 +558,7 @@
 
 .ws-panel-head h2 {
   margin: 0 0 6px;
-  font: 800 20px/1.25 'Manrope', sans-serif;
+  font: 800 20px/1.25 "Manrope", sans-serif;
   letter-spacing: -0.03em;
   color: var(--ws-ink);
 }
@@ -331,7 +582,7 @@
 
 .ws-label {
   display: block;
-  font: 700 12.5px/1.3 'Manrope', sans-serif;
+  font: 700 12.5px/1.3 "Manrope", sans-serif;
   color: var(--ws-ink);
   margin-bottom: 8px;
 }
@@ -341,7 +592,7 @@
 }
 
 .ws-counter {
-  font: 700 11px/1 'Manrope', sans-serif;
+  font: 700 11px/1 "Manrope", sans-serif;
   color: var(--ws-muted);
 }
 
@@ -387,7 +638,7 @@
   border-radius: 12px;
   padding: 11px 14px;
   text-align: left;
-  font: 700 12px/1.3 'Manrope', sans-serif;
+  font: 700 12px/1.3 "Manrope", sans-serif;
   color: #344054;
   transition: all 0.2s ease;
 }
@@ -412,7 +663,7 @@
   border-radius: 999px;
   background: var(--ws-ink);
   color: #ffffff;
-  font: 700 13px/1 'Manrope', sans-serif;
+  font: 700 13px/1 "Manrope", sans-serif;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -437,7 +688,7 @@
   border-radius: 999px;
   background: #ffffff;
   color: var(--ws-ink);
-  font: 700 12.5px/1 'Manrope', sans-serif;
+  font: 700 12.5px/1 "Manrope", sans-serif;
 }
 
 .ws-btn-outline-lg:hover {
@@ -457,7 +708,7 @@
   border-radius: 999px;
   background: #ffffff;
   color: #344054;
-  font: 700 11.5px/1 'Manrope', sans-serif;
+  font: 700 11.5px/1 "Manrope", sans-serif;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -504,7 +755,7 @@
   color: var(--ws-ink);
   padding: 7px 12px;
   border-radius: 999px;
-  font: 700 11px/1 'Manrope', sans-serif;
+  font: 700 11px/1 "Manrope", sans-serif;
   transition: background 0.2s, color 0.2s;
 }
 
@@ -550,7 +801,7 @@
 
 .ws-style-option strong {
   display: block;
-  font: 800 12px/1.2 'Manrope', sans-serif;
+  font: 800 12px/1.2 "Manrope", sans-serif;
 }
 
 .ws-style-option small {
@@ -591,7 +842,7 @@
 
 .ws-preset-box strong {
   display: block;
-  font: 800 12.5px/1.3 'Manrope', sans-serif;
+  font: 800 12.5px/1.3 "Manrope", sans-serif;
 }
 
 .ws-preset-box small {
@@ -629,7 +880,7 @@
 }
 
 .ws-variant-top span {
-  font: 800 10.5px/1 'Manrope', sans-serif;
+  font: 800 10.5px/1 "Manrope", sans-serif;
   letter-spacing: 0.1em;
   padding: 5px 10px;
   border-radius: 999px;
@@ -645,7 +896,7 @@
 .ws-variant-body {
   margin: 0 0 14px;
   white-space: pre-wrap;
-  font: 500 13px/1.65 'DM Sans', sans-serif;
+  font: 500 13px/1.65 "DM Sans", sans-serif;
   color: var(--ws-ink);
   background: #ffffff;
   padding: 14px;
@@ -659,7 +910,7 @@
   color: #ffffff;
   padding: 9px 16px;
   border-radius: 999px;
-  font: 700 12px/1 'Manrope', sans-serif;
+  font: 700 12px/1 "Manrope", sans-serif;
 }
 
 .ws-use-variant-btn:hover {
@@ -689,7 +940,7 @@
 
 .ws-transform-card strong {
   display: block;
-  font: 800 13px/1.3 'Manrope', sans-serif;
+  font: 800 13px/1.3 "Manrope", sans-serif;
   margin-bottom: 6px;
 }
 
@@ -729,7 +980,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 800 12.5px/1 'Manrope', sans-serif;
+  font: 800 12.5px/1 "Manrope", sans-serif;
 }
 
 .ws-live-dot {
@@ -744,7 +995,7 @@
   padding: 5px 11px;
   border-radius: 999px;
   background: var(--ws-pill);
-  font: 800 10.5px/1 'Manrope', sans-serif;
+  font: 800 10.5px/1 "Manrope", sans-serif;
   color: var(--ws-ink);
 }
 
@@ -771,5 +1022,3 @@
     display: none;
   }
 }
-
-

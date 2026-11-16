@@ -1,0 +1,12 @@
+/* Paneles y estados compartidos del workspace | estilos exclusivos de esta vista. */
+
+
+/* workspace-panels.css */
+/* Diseño del workspace */
+
+.dashboard-shell .library-banner,
+.dashboard-shell .company-cover {
+  background: #ffffff;
+  border: 1px solid var(--ws-line);
+  border-radius: 24px;
+}

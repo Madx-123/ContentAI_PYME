@@ -1,0 +1,41 @@
+/* EVALUACIONES | estilos exclusivos de esta vista. */
+
+
+/* evaluaciones.css */
+/* Formularios y paneles comerciales */
+
+.ca-evaluation-comparison {
+  margin-bottom: 22px;
+}
+
+.ca-eval-explanation {
+  font-size: 12px;
+  color: #6d7582;
+  line-height: 1.6;
+}
+
+.ca-comparison-wrap {
+  overflow-x: auto;
+}
+
+.ca-comparison {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 12px;
+}
+
+.ca-comparison th,.ca-comparison td {
+  padding: 12px 10px;
+  border-bottom: 1px solid #e7eaf0;
+  white-space: nowrap;
+}
+
+.ca-comparison th {
+  color: #787e88;
+  font-weight: 800;
+}
+
+.ca-comparison td:first-child {
+  font-weight: 700;
+}

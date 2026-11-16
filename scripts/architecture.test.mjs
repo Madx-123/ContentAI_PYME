@@ -20,11 +20,18 @@ test('todas las rutas privadas y públicas tienen HTML y controlador propios', (
   assert.ok(Object.keys(routes).length >= 14);
 });
 
-test('todas las hojas CSS y módulos JS vinculados desde index.html existen', () => {
+test('la hoja de entrada y todas las importaciones CSS son válidas', () => {
   const html = readFileSync(join(front, 'index.html'), 'utf8');
-  const refs = [...html.matchAll(/<(?:link|script)\b[^>]*?(?:href|src)="(\.\/[^"?#]+)"/g)].map(m=>m[1]);
-  assert.ok(refs.length > 9);
-  for (const ref of refs) assert.ok(existsSync(join(front, ref)), `Falta recurso ${ref}`);
+  assert.match(html, /href="\.\/css\/app\.css"/);
+  const cssPath = join(front,'css','app.css');
+  assert.ok(existsSync(cssPath));
+  const css = readFileSync(cssPath, 'utf8');
+  const imports = [...css.matchAll(/@import url\("\.\/([^"?#]+\.css)"\);/g)].map(x=>x[1]);
+  assert.ok(imports.length >= 14, 'La estructura CSS modular debe contener los estilos de cada vista');
+  for (const resource of imports) {
+    assert.ok(existsSync(join(front, 'css', resource)), `Falta el CSS ${resource}`);
+  }
+  assert.equal(imports.at(-1), 'layout/sidebar.css', 'Las reglas del menú móvil deben resolver la cascada al final');
 });
 
 test('imports JavaScript relativos son archivos existentes', () => {
@@ -36,14 +43,28 @@ test('imports JavaScript relativos son archivos existentes', () => {
   }
 });
 
-test('landing y estilos exclusivos conservan sus versiones actuales', () => {
-  assert.equal(sha256(readFileSync(join(front,'js/modules/landing/landing.html'))), 'adfb84680f92b71d25b15a8a09438c839ee4c091792dd6c56d1a7daaf1d669cc');
-  assert.equal(sha256(readFileSync(join(front,'css/landing-redesign.css'))), '5a64d885b8de1f98d633e06dc3fb2534590092254210c5d53f67084344aa5737');
+test('landing y JavaScript originales permanecen intactos', () => {
+  assert.equal(sha256(readFileSync(join(front,'js/modules/landing/landing.html'))), '57969c42791ff06f6495fd29dfbbd8e0bdb4f85e5da1e40d830d0f2748ec5216');
   assert.equal(sha256(readFileSync(join(front,'js/modules/landing/LandingController.js'))), '73617a4a81696efa00da614a76b87ece4f7ec28d5dea61375608cf0ea2885f57');
+  const landingCss = readFileSync(join(front,'css/modules/landing/styles.css'), 'utf8');
+  assert.match(landingCss, /\.lpv-hero/);
+  assert.match(landingCss, /\.lpv-header/);
 });
 
-test('CSS del antiguo workspace mantiene 100% sus bytes en orden original', () => {
-  const files = ['base-dashboard.css','profile.css','studio.css','library.css'];
-  const concat = Buffer.concat(files.map(f=>readFileSync(join(front,'css/workspace',f))));
-  assert.equal(sha256(concat), 'df0836994af945cc2f9ba308ce0924e5271b1e03d18631d3dfe89280e8db3a18');
+test('CSS separado por módulo y sidebar móvil sin superposiciones antiguas', () => {
+  for (const name of ['landing','auth','onboarding','dashboard','studio','library','profile','evaluaciones']) {
+    assert.ok(existsSync(join(front,`css/modules/${name}/styles.css`)), `Falta el módulo ${name}`);
+  }
+  for (const legacy of ['layout.css','enhancements.css','responsive.css','landing-redesign.css','auth-redesign.css','onboarding-redesign.css','workspace/base-dashboard.css']) {
+    assert.ok(!existsSync(join(front,'css',legacy)), `Sobra la hoja antigua ${legacy}`);
+  }
+  const sidebar = readFileSync(join(front,'css/layout/sidebar.css'), 'utf8');
+  const controller = readFileSync(join(front,'js/modules/layout/LayoutController.js'), 'utf8');
+  assert.match(sidebar, /\.app-sidebar\.mobile-open/);
+  assert.match(sidebar, /max-width: 800px/);
+  assert.match(sidebar, /\.sidebar-backdrop\.show/);
+  assert.match(controller, /event\.key === 'Escape'/);
+  assert.match(controller, /aria-expanded/);
+  assert.match(controller, /sidebar\.classList\.add\('mobile-open'\)/);
+  assert.match(controller, /this\.closeSidebar\(\)/);
 });

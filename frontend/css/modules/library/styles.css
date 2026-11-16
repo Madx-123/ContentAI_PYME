@@ -1,3 +1,176 @@
+/* LIBRARY | estilos exclusivos de esta vista. */
+
+
+/* Estructura de la vista */
+/* Estilos base de la vista */
+
+.library-card {
+  overflow: hidden;
+}
+
+.filter-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f3f4f8;
+  border-radius: 10px;
+}
+
+.filter-tabs button {
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  padding: 9px 13px;
+  font-size: 11px;
+  font-weight: 720;
+  color: #7b8297;
+}
+
+.filter-tabs button.active {
+  color: var(--primary);
+  background: white;
+  box-shadow: 0 2px 8px #141b2910;
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #e0e3ec;
+  border-radius: 9px;
+  padding: 0 10px;
+  color: #8c93a7;
+  background: #fff;
+}
+
+.search-field:focus-within {
+  border-color: #a18be7;
+}
+
+.search-field input {
+  border: 0;
+  background: transparent;
+  outline: 0;
+  width: 170px;
+  min-height: 37px;
+  font-size: 11px;
+}
+
+.post-card-foot .icon-button {
+  min-height: 30px;
+  min-width: 31px;
+}
+
+.library-empty {
+  padding: 70px 20px;
+}
+
+
+/* Diseño adaptable */
+/* Adaptación responsive */
+
+@media (max-width:600px) {
+  .search-field {
+    flex: 1;
+  }
+
+  .search-field input {
+    width: 100%;
+    min-width: 50px;
+  }
+}
+
+@media (max-width:380px) {
+  .filter-tabs button {
+    padding-inline: 8px;
+  }
+}
+
+/* Componentes visuales activos */
+
+@media (max-width:600px) {
+  .library-tools .form-input {
+    flex: 1;
+    min-width: 130px;
+    max-width: none;
+  }
+
+  .library-tools .search-field {
+    flex-basis: 100%;
+  }
+
+  .filter-tabs button {
+    padding: 8px;
+    font-size: 11px;
+  }
+}
+
+
+/* Elementos visuales */
+/* Componentes visuales activos */
+
+.library-tools .search-field {
+  flex: 1;
+  min-width: 180px;
+}
+
+.library-tools .form-input {
+  width: auto;
+  max-width: 200px;
+}
+
+.library-layout-toggle .active {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.filter-tabs {
+  flex-wrap: wrap;
+}
+
+
+/* Formularios comerciales */
+/* Formularios y paneles comerciales */
+
+.ca-library-edit {
+  width: 100%;
+  min-height: 110px;
+  border: 1px solid #e1e5ee;
+  border-radius: 12px;
+  padding: 13px;
+  font: 500 12px/1.65 "DM Sans",sans-serif;
+  resize: vertical;
+}
+
+.ca-lib-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+
+.ca-version-list {
+  margin-top: 12px;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.ca-version-list article {
+  background: #f7f8fa;
+  padding: 10px;
+  margin-bottom: 7px;
+  border-radius: 9px;
+  font-size: 11px;
+}
+
+.ca-version-list pre {
+  white-space: pre-wrap;
+  max-height: 72px;
+  overflow: auto;
+}
+
+
+/* Biblioteca comercial */
 /* =========================================================
    7. BIBLIOTECA MULTIMEDIA IA (#/biblioteca)
    Tarjetas con Imagen + Copy + Prompt + Modal Simulador
@@ -30,7 +203,7 @@
 }
 
 .ws-lib-counters strong {
-  font: 800 13px/1 'Manrope', sans-serif;
+  font: 800 13px/1 "Manrope", sans-serif;
   color: var(--ws-ink);
   margin-right: 3px;
 }
@@ -58,7 +231,7 @@
 .ws-lib-tabs button {
   border-radius: 999px;
   padding: 8px 15px;
-  font: 700 12px/1 'Manrope', sans-serif;
+  font: 700 12px/1 "Manrope", sans-serif;
 }
 
 .ws-lib-controls {
@@ -75,7 +248,7 @@
   border-radius: 999px;
   background: #ffffff;
   color: var(--ws-ink);
-  font: 700 12px/1 'Manrope', sans-serif;
+  font: 700 12px/1 "Manrope", sans-serif;
   outline: none;
 }
 
@@ -185,7 +358,7 @@
   background: rgba(17, 19, 23, 0.82);
   backdrop-filter: blur(6px);
   color: #dff48a;
-  font: 800 9.5px/1 'Manrope', sans-serif;
+  font: 800 9.5px/1 "Manrope", sans-serif;
   letter-spacing: 0.1em;
 }
 
@@ -209,7 +382,7 @@
 }
 
 .ws-placeholder-inner span {
-  font: 800 9.5px/1 'Manrope', sans-serif;
+  font: 800 9.5px/1 "Manrope", sans-serif;
   letter-spacing: 0.12em;
 }
 
@@ -238,7 +411,7 @@
   border-radius: 999px;
   background: var(--ws-pill);
   color: var(--ws-ink);
-  font: 800 11px/1 'Manrope', sans-serif;
+  font: 800 11px/1 "Manrope", sans-serif;
 }
 
 .ws-lib-channel svg {
@@ -249,7 +422,7 @@
 .ws-lib-status {
   padding: 5px 10px;
   border-radius: 999px;
-  font: 800 10px/1 'Manrope', sans-serif;
+  font: 800 10px/1 "Manrope", sans-serif;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -266,7 +439,7 @@
 
 .ws-lib-title {
   margin: 0 0 4px;
-  font: 800 15.5px/1.35 'Manrope', sans-serif;
+  font: 800 15.5px/1.35 "Manrope", sans-serif;
   color: var(--ws-ink);
   cursor: pointer;
 }
@@ -340,7 +513,7 @@
   color: var(--ws-ink);
   padding: 6px 11px;
   border-radius: 999px;
-  font: 700 11px/1 'Manrope', sans-serif;
+  font: 700 11px/1 "Manrope", sans-serif;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -410,7 +583,7 @@
 
 .ws-lib-modal-head h2 {
   margin: 0;
-  font: 800 19px/1.2 'Manrope', sans-serif;
+  font: 800 19px/1.2 "Manrope", sans-serif;
 }
 
 .ws-modal-close {
@@ -439,7 +612,7 @@
 
 .ws-modal-block label {
   display: block;
-  font: 800 11px/1 'Manrope', sans-serif;
+  font: 800 11px/1 "Manrope", sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--ws-muted);
@@ -453,7 +626,7 @@
   background: #f8f9fa;
   border: 1px solid var(--ws-line);
   white-space: pre-wrap;
-  font: 500 13.5px/1.7 'DM Sans', sans-serif;
+  font: 500 13.5px/1.7 "DM Sans", sans-serif;
   color: var(--ws-ink);
   max-height: 320px;
   overflow-y: auto;
