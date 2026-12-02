@@ -1,118 +1,354 @@
 import { ApiClient } from '../../core/ApiClient.js';
+import { escapeHtml as h, initials } from '../../core/utils.js';
+import { safeImage } from '../../ui/media.js';
 import { notify } from '../../ui/toast.js';
-import { escapeHtml as h } from '../../core/utils.js';
+
+const ROLE_META = {
+  propietario: { label: 'Propietario', badge: 'adm-badge-owner', scope: 'Control total · Facturación y Seguridad' },
+  administrador: { label: 'Co-Admin', badge: 'adm-badge-admin', scope: 'Campañas, Catálogo y Supervisión' },
+  editor: { label: 'Editor', badge: 'adm-badge-editor', scope: 'Estudio IA, Versiones y Biblioteca' },
+  colaborador: { label: 'Colaborador', badge: 'adm-badge-colaborador', scope: 'Borradores y Consulta de Contexto' },
+  analista: { label: 'Analista', badge: 'adm-badge-analista', scope: 'Evaluaciones y Métricas Comerciales' },
+};
 
 export default class EquipoController {
   constructor(container) {
     this.container = container;
-    this.init();
-    this.bindEvents();
-  }
+    this.owner = null;
+    this.members = [];
+    this.seats = { usados: 1, limite: 10, disponibles: 9 };
+    this.statusFilter = 'all';
+    this.roleFilter = 'all';
+    this.searchQuery = '';
+    this.openMenuId = null;
 
-  async init() {
-    await this.cargarEquipo();
-  }
-
-  async cargarEquipo() {
-    const listaContainer = this.container.querySelector('#lista-empleados');
-    try {
-      const response = await ApiClient.request('/equipo', 'GET');
-      const equipo = response.equipo || [];
-
-      if (equipo.length === 0) {
-        listaContainer.innerHTML = `
-          <div class="empty-state" style="padding: 20px;">
-            <p style="font-size: 13px; color: var(--ws-muted);">No tienes empleados registrados aún.</p>
-          </div>`;
-        return;
+    this.onDocClick = (e) => {
+      if (!e.target.closest('.adm-action-menu-wrap')) {
+        this.closeAllMenus();
       }
+    };
+    document.addEventListener('click', this.onDocClick);
 
-      // Se inyecta el HTML con el botón de eliminar (icono de basura)
-      listaContainer.innerHTML = equipo.map(emp => `
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px; border: 1px solid var(--ws-line); border-radius: 12px; background: #fafaf9;">
-          <div style="display: flex; align-items: center; gap: 14px;">
-            <div class="profile-avatar" style="width: 40px; height: 40px; background: var(--ws-pill); color: var(--ws-ink); display: grid; place-items: center; border-radius: 50%; font-weight: 800; font-size: 14px;">
-              ${h(emp.nombre.charAt(0).toUpperCase())}
-            </div>
-            <div>
-              <strong style="display: block; font-size: 13px; color: var(--ws-ink); margin-bottom: 2px;">${h(emp.nombre)}</strong>
-              <small style="display: block; font-size: 11px; color: var(--ws-muted);">${h(emp.correo)}</small>
-            </div>
-          </div>
-          <button type="button" class="icon-button danger btn-eliminar-emp" data-id="${emp.id_usuario}" title="Revocar acceso">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
-              <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>
-            </svg>
-          </button>
-        </div>
-      `).join('');
+    this.bindEvents();
+    this.loadTeam();
+  }
 
+  destroy() {
+    document.removeEventListener('click', this.onDocClick);
+  }
+
+  async loadTeam() {
+    const tbody = this.container.querySelector('#team-table-body');
+    try {
+      const res = await ApiClient.request('/equipo', 'GET');
+      this.owner = res.propietario || null;
+      this.members = res.equipo || [];
+      this.seats = res.cupos || {
+        usados: this.members.length + (this.owner ? 1 : 0),
+        limite: 10,
+        disponibles: Math.max(0, 10 - (this.members.length + 1)),
+      };
+      this.updateKpis();
+      this.renderTable();
     } catch (error) {
-      listaContainer.innerHTML = `<p style="color: red; font-size: 12px;">Error al cargar tu equipo.</p>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:#be123c;">${h(error.message)}</td></tr>`;
     }
   }
 
+  allRows() {
+    const list = [];
+    if (this.owner) list.push({ ...this.owner, isOwner: true });
+    for (const m of this.members) {
+      list.push({ ...m, isOwner: false });
+    }
+    return list;
+  }
+
+  updateKpis() {
+    const rows = this.allRows();
+    const active = rows.filter(r => r.estado === 'activo').length;
+    const pending = rows.filter(r => r.estado === 'pendiente').length;
+
+    this.setText('#kpi-total-members', rows.length);
+    this.setText('#kpi-active-members', active);
+    this.setText('#kpi-pending-members', pending);
+    this.setText('#kpi-free-seats', this.seats.disponibles);
+    this.setText('#kpi-seats-inline', `${this.seats.usados} / ${this.seats.limite}`);
+  }
+
+  setText(sel, val) {
+    const el = this.container.querySelector(sel);
+    if (el) el.textContent = String(val);
+  }
+
+  filteredRows() {
+    const q = this.searchQuery.toLowerCase().trim();
+    return this.allRows().filter(row => {
+      const roleKey = (row.rol_equipo || (row.isOwner ? 'propietario' : 'editor')).toLowerCase();
+      if (this.statusFilter !== 'all' && row.estado !== this.statusFilter) return false;
+      if (this.roleFilter !== 'all' && roleKey !== this.roleFilter) return false;
+      if (q) {
+        const hay = `${row.nombre || ''} ${row.correo || ''} ${roleKey}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  renderTable() {
+    const tbody = this.container.querySelector('#team-table-body');
+    const rows = this.filteredRows();
+
+    if (rows.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6">
+            <div class="adm-empty" style="border:0;background:transparent;padding:28px 14px;">
+              <h4>No hay miembros que coincidan con el filtro actual</h4>
+              <p style="margin:0;font-size:12.5px;">Prueba limpiando la búsqueda o invita a un nuevo colaborador comercial.</p>
+            </div>
+          </td>
+        </tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map(row => {
+      const roleKey = (row.rol_equipo || (row.isOwner ? 'propietario' : 'editor')).toLowerCase();
+      const meta = ROLE_META[roleKey] || ROLE_META.editor;
+      const isPending = row.estado === 'pendiente';
+      const avatarImg = safeImage(row.avatar_url || '');
+      const dateLabel = row.creado_en
+        ? new Date(String(row.creado_en).replace(' ', 'T')).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })
+        : 'Activo';
+
+      return `
+        <tr>
+          <td>
+            <div class="adm-member-cell">
+              <div class="adm-avatar ${row.isOwner ? '' : 'is-member'}">
+                ${avatarImg ? `<img src="${h(avatarImg)}" alt="${h(row.nombre)}">` : h(initials(row.nombre))}
+              </div>
+              <div class="adm-member-info">
+                <strong>
+                  ${h(row.nombre)}
+                  ${row.isOwner ? '<span class="adm-badge adm-badge-muted" style="font-size:10px;padding:2px 7px;">Tú</span>' : ''}
+                </strong>
+                <small>${h(row.correo)}</small>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="adm-badge ${meta.badge}">${h(meta.label)}</span>
+          </td>
+          <td style="color:#525866;font-size:12px;">${h(meta.scope)}</td>
+          <td>
+            ${isPending
+              ? '<span class="adm-badge adm-badge-pending"><i class="adm-badge-dot"></i> Invitación pendiente</span>'
+              : '<span class="adm-badge adm-badge-active"><i class="adm-badge-dot"></i> Activo</span>'}
+          </td>
+          <td style="color:#667085;font-size:12px;">${h(dateLabel)}</td>
+          <td class="adm-actions-cell">
+            ${row.isOwner
+              ? '<span style="font-size:11.5px;color:#98a2b3;">Acceso raíz</span>'
+              : `
+                <div class="adm-action-menu-wrap">
+                  <button type="button" class="adm-kebab-btn" data-toggle-menu="${row.id_usuario}" title="Acciones rápidas" aria-label="Acciones de ${h(row.nombre)}">•••</button>
+                  <div class="adm-dropdown-menu" id="menu-member-${row.id_usuario}" hidden>
+                    <button type="button" data-action="role" data-id="${row.id_usuario}" data-name="${h(row.nombre)}" data-role="${h(roleKey)}">
+                      <span>⇄ Cambiar rol asignado</span>
+                    </button>
+                    <button type="button" data-action="resend" data-id="${row.id_usuario}" data-name="${h(row.nombre)}" data-email="${h(row.correo)}">
+                      <span>✉ Reenviar invitación / clave</span>
+                    </button>
+                    <div class="adm-dropdown-sep"></div>
+                    <button type="button" class="danger" data-action="revoke" data-id="${row.id_usuario}" data-name="${h(row.nombre)}">
+                      <span>✕ Revocar acceso</span>
+                    </button>
+                  </div>
+                </div>
+              `}
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  closeAllMenus() {
+    this.container.querySelectorAll('.adm-dropdown-menu').forEach(m => { m.hidden = true; });
+    this.openMenuId = null;
+  }
+
+  openModal(id) {
+    const el = this.container.querySelector(`#${id}`);
+    if (el) el.hidden = false;
+  }
+
+  closeModal(id) {
+    const el = this.container.querySelector(`#${id}`);
+    if (el) el.hidden = true;
+  }
+
+  showSecretModal(password, memberName, memberEmail) {
+    this.setText('#secret-password-value', password);
+    this.setText(
+      '#secret-modal-desc',
+      `Comparte esta credencial temporal con ${memberName} (${memberEmail}). En su primer ingreso el sistema le pedirá crear su contraseña personal.`
+    );
+    this.openModal('modal-secret');
+  }
+
   bindEvents() {
-    const form = this.container.querySelector('#form-crear-empleado');
-    const listaContainer = this.container.querySelector('#lista-empleados');
-    
-    // Evento: Crear empleado
-    form.addEventListener('submit', async (e) => {
+    // Abrir / Cerrar modales
+    this.container.querySelector('#btn-open-invite')?.addEventListener('click', () => {
+      this.openModal('modal-invite');
+      this.container.querySelector('#inv-nombre')?.focus();
+    });
+
+    this.container.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => this.closeModal(btn.dataset.closeModal));
+    });
+
+    this.container.querySelectorAll('.adm-modal-backdrop').forEach(backdrop => {
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.hidden = true;
+      });
+    });
+
+    // Selector visual de rol en el modal de invitación
+    this.container.querySelectorAll('#invite-role-picker .adm-role-option').forEach(card => {
+      card.addEventListener('click', () => {
+        this.container.querySelectorAll('#invite-role-picker .adm-role-option').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        this.container.querySelector('#inv-rol').value = card.dataset.roleVal;
+      });
+    });
+
+    // Búsqueda y filtros
+    this.container.querySelector('#team-search-input')?.addEventListener('input', (e) => {
+      this.searchQuery = e.target.value;
+      this.renderTable();
+    });
+
+    this.container.querySelectorAll('#team-status-filter button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.container.querySelectorAll('#team-status-filter button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.statusFilter = btn.dataset.status;
+        this.renderTable();
+      });
+    });
+
+    this.container.querySelector('#team-role-filter')?.addEventListener('change', (e) => {
+      this.roleFilter = e.target.value;
+      this.renderTable();
+    });
+
+    // Crear invitación
+    this.container.querySelector('#form-invite-member')?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const nombre = this.container.querySelector('#emp-nombre').value.trim();
-      const correo = this.container.querySelector('#emp-correo').value.trim();
-      const btnSubmit = form.querySelector('button');
+      const nombre = this.container.querySelector('#inv-nombre').value.trim();
+      const correo = this.container.querySelector('#inv-correo').value.trim();
+      const rol_equipo = this.container.querySelector('#inv-rol').value;
+      const submitBtn = this.container.querySelector('#btn-submit-invite');
 
       if (!nombre || !correo) {
-        notify('Por favor, completa nombre y correo.', 'error');
+        notify('Completa el nombre y el correo electrónico del colaborador.', 'error');
         return;
       }
 
+      submitBtn.disabled = true;
       try {
-        btnSubmit.disabled = true;
-        btnSubmit.textContent = 'Creando...';
-        const response = await ApiClient.request('/equipo', 'POST', { nombre, correo });
-        
-        if (response.status === 'success') {
-          notify(response.message, 'success');
-          // Solo se muestra en este momento; nunca se guarda en el navegador ni en el código.
-          if (response.temporaryPassword) {
-            window.prompt('Copia y comparte la contraseña temporal de forma segura (solo se mostrará una vez):', response.temporaryPassword);
-          }
-          form.reset();
-          await this.cargarEquipo(); // Refrescar lista
+        const res = await ApiClient.request('/equipo', 'POST', { nombre, correo, rol_equipo });
+        notify(res.message || 'Miembro invitado con éxito.', 'success');
+        e.target.reset();
+        this.closeModal('modal-invite');
+        if (res.temporaryPassword) {
+          this.showSecretModal(res.temporaryPassword, nombre, correo);
         }
-      } catch (error) {
-        notify(error.message, 'error');
+        await this.loadTeam();
+      } catch (err) {
+        notify(err.message, 'error');
       } finally {
-        btnSubmit.disabled = false;
-        btnSubmit.textContent = 'Crear acceso';
+        submitBtn.disabled = false;
       }
     });
 
-    // Evento: Eliminar empleado (Delegación de eventos en la lista)
-    listaContainer.addEventListener('click', async (e) => {
-      const btn = e.target.closest('.btn-eliminar-emp');
-      if (!btn) return;
+    // Copiar clave temporal
+    this.container.querySelector('#btn-copy-secret')?.addEventListener('click', async () => {
+      const secret = this.container.querySelector('#secret-password-value')?.textContent || '';
+      try {
+        await navigator.clipboard.writeText(secret);
+        notify('Clave temporal copiada al portapapeles.', 'success');
+      } catch {
+        notify('Selecciona la clave y presiona Ctrl+C.', 'info');
+      }
+    });
 
-      const idEmpleado = btn.dataset.id;
-      
-      if (confirm('¿Estás seguro de que deseas revocar el acceso a este empleado? No podrá volver a ingresar al sistema.')) {
-        try {
-          // Desactivar el botón mientras carga para evitar doble clic
-          btn.style.opacity = '0.5';
-          btn.style.pointerEvents = 'none';
-          
-          const response = await ApiClient.request('/equipo/eliminar', 'POST', { id: idEmpleado });
-          if (response.status === 'success') {
-            notify(response.message, 'success');
-            await this.cargarEquipo(); // Refrescar lista
-          }
-        } catch (error) {
-          notify(error.message, 'error');
-          btn.style.opacity = '1';
-          btn.style.pointerEvents = 'auto';
+    // Delegación en la tabla (Menú ••• y acciones rápidas)
+    this.container.querySelector('#team-table-body')?.addEventListener('click', async (e) => {
+      const toggleBtn = e.target.closest('[data-toggle-menu]');
+      if (toggleBtn) {
+        e.stopPropagation();
+        const id = toggleBtn.dataset.toggleMenu;
+        const menu = this.container.querySelector(`#menu-member-${id}`);
+        const wasHidden = menu?.hidden;
+        this.closeAllMenus();
+        if (menu && wasHidden) {
+          menu.hidden = false;
+          this.openMenuId = id;
         }
+        return;
+      }
+
+      const actionBtn = e.target.closest('[data-action]');
+      if (!actionBtn) return;
+
+      const action = actionBtn.dataset.action;
+      const id = actionBtn.dataset.id;
+      const name = actionBtn.dataset.name || 'el miembro';
+      const email = actionBtn.dataset.email || '';
+      this.closeAllMenus();
+
+      if (action === 'role') {
+        this.container.querySelector('#change-role-user-id').value = id;
+        this.container.querySelector('#change-role-select').value = actionBtn.dataset.role || 'editor';
+        this.setText('#role-modal-member-label', `Configurando rol para ${name}`);
+        this.openModal('modal-role');
+      } else if (action === 'resend') {
+        try {
+          const res = await ApiClient.request('/equipo/reenviar', 'POST', { id });
+          notify(res.message || 'Invitación reenviada.', 'success');
+          if (res.temporaryPassword) {
+            this.showSecretModal(res.temporaryPassword, name, email);
+          }
+          await this.loadTeam();
+        } catch (err) {
+          notify(err.message, 'error');
+        }
+      } else if (action === 'revoke') {
+        if (!confirm(`¿Revocar el acceso de ${name}? Ya no podrá iniciar sesión en este espacio.`)) return;
+        try {
+          const res = await ApiClient.request('/equipo/eliminar', 'POST', { id });
+          notify(res.message || 'Acceso revocado.', 'success');
+          await this.loadTeam();
+        } catch (err) {
+          notify(err.message, 'error');
+        }
+      }
+    });
+
+    // Guardar cambio de rol
+    this.container.querySelector('#form-change-role')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = this.container.querySelector('#change-role-user-id').value;
+      const rol_equipo = this.container.querySelector('#change-role-select').value;
+      try {
+        const res = await ApiClient.request('/equipo/rol', 'POST', { id, rol_equipo });
+        notify(res.message || 'Rol actualizado.', 'success');
+        this.closeModal('modal-role');
+        await this.loadTeam();
+      } catch (err) {
+        notify(err.message, 'error');
       }
     });
   }

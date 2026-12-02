@@ -32,6 +32,31 @@ function email(text, company, image) {
   return `<article class="preview-email" aria-label="Simulación de correo electrónico"><header class="email-toolbar"><span>${icon('back',16)}</span><b>Bandeja de entrada</b><span class="social-more">${icon('more',19)}</span></header><div class="email-details"><h4>Comunicado de ${h(company.name)}</h4><span>Recibidos · Hoy</span><div class="email-sender"><span class="email-avatar">${h(initials(company.name))}</span><div><b>${h(company.name)}</b><small>contacto@${h(toHandle(company.name))}.com</small></div></div></div><div class="email-template"><div class="email-brand">${icon('mail',20)}<strong>${h(company.name)}</strong></div>${image?mediaImage(image):''}<div class="email-message">${textHtml(text)}</div><div class="email-button">Conoce más</div><small>Simulación de boletín corporativo.</small></div></article>`;
 }
 
+function adView(text, company, image, headline) {
+  const art = image
+    ? `<img class="social-uploaded-image" src="${h(image)}" alt="Imagen del anuncio">`
+    : `<div class="st-ad-art"><strong>${h(company.name)}</strong><span>${h(company.sector)}</span></div>`;
+  return `<article class="st-ad" aria-label="Simulación de anuncio publicitario"><header class="st-ad-top"><span class="facebook-avatar">${h(initials(company.name))}</span><div><b>${h(company.name)}</b><small>Patrocinado · Anuncio</small></div></header><div class="st-ad-copy">${textHtml(text)}</div>${art}<footer class="st-ad-foot"><div><small>${h(toHandle(company.name))}.com</small><b>${h(headline || company.name)}</b></div><span class="st-ad-btn">Más información</span></footer></article>`;
+}
+
+function webView(text, company, image, headline, landing) {
+  const hero = image ? `<img class="social-uploaded-image" src="${h(image)}" alt="Imagen principal">` : '';
+  return `<article class="st-web" aria-label="Simulación de ${landing ? 'landing page' : 'página web'}"><div class="st-web-bar"><i></i><i></i><i></i><span>${h(toHandle(company.name))}.com${landing ? '/promo' : ''}</span></div><div class="st-web-nav"><b>${h(company.name)}</b><span>Inicio · Servicios · Contacto</span></div><div class="st-web-body">${hero}<div class="st-web-text">${textHtml(text)}</div><span class="st-ad-btn">${landing ? 'Quiero información ahora' : 'Contáctanos'}</span></div></article>`;
+}
+
+/** Vista previa según el tipo de contenido (anuncio, web, landing, correo) o canal social. */
+export function previewForFormat(format, channel, text, company, imageValue = '', headline = '') {
+  const image = safeImage(imageValue);
+  const data = company || { name: 'Tu empresa', sector: 'Mi negocio' };
+  text = String(text || '');
+  if (!text.trim() && !image) return previewView(channel, text, company, imageValue);
+  if (format === 'anuncio') return adView(text, data, image, headline);
+  if (format === 'web' || format === 'articulo') return webView(text, data, image, headline, false);
+  if (format === 'landing') return webView(text, data, image, headline, true);
+  if (format === 'correo') return email(text, data, image);
+  return previewView(channel, text, company, imageValue);
+}
+
 export function previewView(channel, text, company, imageValue='') {
   const image = safeImage(imageValue);
   text = String(text || '');

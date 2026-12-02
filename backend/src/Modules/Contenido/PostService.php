@@ -31,7 +31,7 @@ final class PostService
         $text = trim((string)($data['text'] ?? ''));
         $state = trim((string)($data['status'] ?? 'draft'));
         if (!$channel || strlen($channel) > 50 || !$text || strlen($text) > 50000) JsonResponse::fail('Completa el canal y el contenido (máximo 50 000 caracteres).', 422);
-        if (!in_array($state, ['draft','approved'], true)) JsonResponse::fail('Estado no válido.', 422);
+        if (!in_array($state, ['draft','approved','discarded'], true)) JsonResponse::fail('Estado no válido.', 422);
         $format = trim((string)($data['format'] ?? 'publicacion')) ?: 'publicacion';
         if (strlen($format) > 80) JsonResponse::fail('Formato inválido.',422);
         $ids = [];
@@ -55,10 +55,10 @@ final class PostService
         ]);
     }
 
-    public function edit(int $id, string $text): int
+    public function edit(int $id, string $text, ?string $image = null, ?string $imagePrompt = null): int
     {
         if (!$text || strlen($text) > 50000) JsonResponse::fail('Ingresa un contenido válido (máximo 50 000 caracteres).',422);
-        return $this->repo->edit(CompanyScope::require(),Authorization::userId(), $id,$text);
+        return $this->repo->edit(CompanyScope::require(), Authorization::userId(), $id, $text, $image, $imagePrompt);
     }
 
     public function changeState(int $id, string $state): void

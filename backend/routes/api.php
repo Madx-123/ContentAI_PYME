@@ -2,6 +2,7 @@
 declare(strict_types=1);
 /** Mapa único de rutas: ruta => método HTTP => [Controlador, acción]. */
 use App\Core\Http\JsonResponse;
+use App\Modules\Admin\AdminController;
 use App\Modules\Auth\AuthController;
 use App\Modules\Empresa\EmpresaController;
 use App\Modules\Equipo\EquipoController;
@@ -23,6 +24,8 @@ $routes = [
     '/empresa' => ['GET' => [EmpresaController::class,'obtenerEmpresa'], 'POST' => [EmpresaController::class,'guardarEmpresa']],
     '/empresa/logo' => ['POST' => [EmpresaController::class,'logo']],
     '/equipo' => ['GET' => [EquipoController::class,'listar'], 'POST' => [EquipoController::class,'crear']],
+    '/equipo/rol' => ['POST' => [EquipoController::class,'cambiarRol']],
+    '/equipo/reenviar' => ['POST' => [EquipoController::class,'reenviar']],
     '/equipo/eliminar' => ['POST' => [EquipoController::class,'eliminar']],
     '/catalogo' => ['GET' => [CatalogoController::class,'listar'], 'POST' => [CatalogoController::class,'guardar']],
     '/catalogo/archivar' => ['POST' => [CatalogoController::class,'archivar']],
@@ -39,6 +42,14 @@ $routes = [
     '/posts/estado' => ['POST' => [PostController::class,'estado']],
     '/posts/versiones' => ['GET' => [PostController::class,'versiones']],
     '/evaluaciones' => ['GET' => [EvaluacionesController::class,'listar'], 'POST' => [EvaluacionesController::class,'guardar']],
+    // Rutas del Rol ADMIN (Negocio 6 Pilares, Facturación estilo Stripe y Configuración IA)
+    '/admin/resumen-negocio' => ['GET' => [AdminController::class,'resumenNegocio']],
+    '/admin/facturacion' => ['GET' => [AdminController::class,'facturacion']],
+    '/admin/facturacion/plan' => ['POST' => [AdminController::class,'cambiarPlan']],
+    '/admin/facturacion/pago' => ['POST' => [AdminController::class,'actualizarPago']],
+    '/admin/configuracion' => ['GET' => [AdminController::class,'configuracion'], 'POST' => [AdminController::class,'guardarConfiguracion']],
+    '/admin/cuenta' => ['POST' => [AdminController::class,'actualizarCuenta']],
+    '/admin/seguridad/password' => ['POST' => [AdminController::class,'cambiarPassword']],
 ];
 
 $route = (string)($_GET['route'] ?? '/');

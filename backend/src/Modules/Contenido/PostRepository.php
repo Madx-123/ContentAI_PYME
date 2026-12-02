@@ -36,23 +36,32 @@ final class PostRepository
         } catch (\Throwable $error) { $db->rollBack(); throw $error; }
     }
 
-    public function edit(int $companyId, int $userId, int $id, string $text): int
+    public function edit(int $companyId, int $userId, int $id, string $text, ?string $image = null, ?string $imagePrompt = null): int
     {
         $db = Database::connection();
         $db->beginTransaction();
         try {
-            $q = $db->prepare('SELECT texto FROM posts WHERE id_empresa = ? AND id = ? FOR UPDATE');
+            $q = $db->prepare('SELECT texto, imagen_url, prompt_imagen FROM posts WHERE id_empresa = ? AND id = ? FOR UPDATE');
             $q->execute([$companyId,$id]);
-            $current = $q->fetchColumn();
-            if ($current === false) throw new \App\Core\Http\HttpException('Contenido no encontrado.',404);
+            $row = $q->fetch();
+            if (!$row) throw new \App\Core\Http\HttpException('Contenido no encontrado.',404);
+
+            $current = (string)$row['texto'];
+            $newImg = $image !== null ? ($image ?: null) : $row['imagen_url'];
+            $newPrompt = $imagePrompt !== null ? ($imagePrompt ?: null) : $row['prompt_imagen'];
+
             $latest = $db->prepare('SELECT COALESCE(MAX(numero), 0) FROM versiones_post WHERE id_post = ?');
             $latest->execute([$id]);
             $version = (int)$latest->fetchColumn();
+
             if ($current !== $text) {
-                $db->prepare("UPDATE posts SET texto = ?, estado = 'draft', actualizado_en = NOW() WHERE id_empresa = ? AND id = ?")
-                    ->execute([$text,$companyId,$id]);
+                $db->prepare("UPDATE posts SET texto = ?, imagen_url = ?, prompt_imagen = ?, estado = 'draft', actualizado_en = NOW() WHERE id_empresa = ? AND id = ?")
+                    ->execute([$text, $newImg, $newPrompt, $companyId, $id]);
                 $version++;
                 $this->appendVersion($id, $version, $text, $userId, 'edicion');
+            } elseif ($image !== null || $imagePrompt !== null) {
+                $db->prepare("UPDATE posts SET imagen_url = ?, prompt_imagen = ?, actualizado_en = NOW() WHERE id_empresa = ? AND id = ?")
+                    ->execute([$newImg, $newPrompt, $companyId, $id]);
             }
             $db->commit();
             return $version;

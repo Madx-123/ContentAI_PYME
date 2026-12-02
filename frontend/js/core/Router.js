@@ -1,6 +1,6 @@
 import { ApiClient } from './ApiClient.js';
 
-const PRIVATE_ROUTES = new Set(['/onboarding', '/dashboard', '/crear', '/biblioteca', '/perfil', '/equipo', '/catalogo', '/publicos', '/marca', '/campanias', '/evaluaciones']);
+const PRIVATE_ROUTES = new Set(['/onboarding', '/dashboard', '/crear', '/biblioteca', '/perfil', '/equipo', '/catalogo', '/publicos', '/marca', '/campanias', '/evaluaciones', '/admin-negocio', '/admin-configuracion', '/admin-facturacion']);
 
 export class Router {
   constructor(routes) {

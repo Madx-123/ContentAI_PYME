@@ -13,6 +13,8 @@ spl_autoload_register(static function (string $class): void {
     if (is_file($path)) require_once $path;
 });
 
+\App\Core\Config\Env::load();
+
 if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start([
         'use_strict_mode' => true, 'cookie_httponly' => true,

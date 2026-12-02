@@ -9,11 +9,22 @@ use App\Shared\CompanyScope;
 final class PostController
 {
     public function obtenerPosts(): void { JsonResponse::ok(['posts' => (new PostService())->all()]); }
-    public function guardarPost(): void { JsonResponse::ok(['postId'=>(new PostService())->create($_POST), 'message'=>'Contenido guardado correctamente.'], 201); }
+    public function guardarPost(): void
+    {
+        $postId = (new PostService())->create($_POST);
+        JsonResponse::ok(['postId' => $postId, 'version' => 1, 'message' => 'Contenido y versión inicial guardados correctamente.'], 201);
+    }
     public function editar(): void
     {
-        $version = (new PostService())->edit(Request::number('id') ?? 0, Request::text('text',50000));
-        JsonResponse::ok(['version'=>$version,'message'=>'Contenido actualizado sin sobrescribir las versiones anteriores.']);
+        $image = isset($_POST['image']) ? Request::text('image', 1000000) : null;
+        $imagePrompt = isset($_POST['imagePrompt']) ? Request::text('imagePrompt', 5000) : null;
+        $version = (new PostService())->edit(
+            Request::number('id') ?? 0,
+            Request::text('text', 50000),
+            $image,
+            $imagePrompt
+        );
+        JsonResponse::ok(['version' => $version, 'message' => "Versión v{$version} almacenada sin sobrescribir el historial."]);
     }
     public function estado(): void
     {

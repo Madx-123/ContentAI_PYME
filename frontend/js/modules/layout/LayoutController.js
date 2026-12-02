@@ -20,7 +20,8 @@ export default class LayoutController {
       '#/dashboard':'Centro de control', '#/crear':'Estudio IA', '#/biblioteca':'Biblioteca',
       '#/perfil':'Perfil empresarial', '#/catalogo':'Productos y servicios',
       '#/publicos':'Público objetivo', '#/marca':'Identidad de marca',
-      '#/campanias':'Campañas comerciales', '#/evaluaciones':'Evaluaciones', '#/equipo':'Mi equipo'
+      '#/campanias':'Campañas comerciales', '#/evaluaciones':'Evaluaciones', '#/equipo':'Mi equipo',
+      '#/admin-negocio':'Negocio', '#/admin-configuracion':'Configuración', '#/admin-facturacion':'Facturación'
     };
     const breadcrumb = this.container.querySelector('.breadcrumb strong');
     if (breadcrumb) breadcrumb.textContent = titles[currentHash] || 'ContentAI-PYME';

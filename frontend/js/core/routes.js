@@ -11,10 +11,10 @@ export const routes = {
     template: './js/modules/auth/registro.html',
     controller: '../modules/auth/RegisterController.js'
   },
-  '/setup-perfil': { 
+  '/setup-perfil': {
     template: './js/modules/auth/setup.html',
     controller: '../modules/auth/SetupController.js',
-    requiresLayout: false 
+    requiresLayout: false
   },
   '/onboarding': {
     template: './js/modules/onboarding/onboarding.html',
@@ -40,7 +40,7 @@ export const routes = {
     controller: '../modules/profile/ProfileController.js',
     requiresLayout: true
   },
-  '/equipo': { 
+  '/equipo': {
     template: './js/modules/equipo/equipo.html',
     controller: '../modules/equipo/EquipoController.js',
     requiresLayout: true
@@ -64,5 +64,15 @@ export const routes = {
   '/evaluaciones': {
     template: './js/modules/evaluaciones/evaluaciones.html',
     controller: '../modules/evaluaciones/EvaluacionesController.js', requiresLayout: true
-  }
+  },
+  '/admin-negocio': {
+    template: './js/modules/admin/negocio.html', 
+    controller: '../modules/admin/AdminController.js', requiresLayout: true, module: 'negocio' },
+  '/admin-configuracion': {
+    template: './js/modules/admin/configuracion.html', 
+    controller: '../modules/admin/AdminController.js', requiresLayout: true, module: 'configuracion' },
+  '/admin-facturacion': { 
+    template: './js/modules/admin/facturacion.html', 
+    controller: '../modules/admin/AdminController.js', requiresLayout: true, module: 'facturacion' }
+
 };
