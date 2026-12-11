@@ -10,7 +10,7 @@ final class Database
     {
         if (self::$instance !== null) return self::$instance;
         $host = getenv('DB_HOST') ?: '127.0.0.1';
-        $port = getenv('DB_PORT') ?: '3306';
+        $port = getenv('DB_PORT') ?: '3307';
         $db = getenv('DB_NAME') ?: 'contentaipyme';
         $user = getenv('DB_USER') !== false ? getenv('DB_USER') : 'root';
         $pass = getenv('DB_PASS') !== false ? getenv('DB_PASS') : '';
