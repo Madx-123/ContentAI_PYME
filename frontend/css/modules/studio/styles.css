@@ -1102,3 +1102,101 @@
   .st-split { grid-template-columns: 1fr; overflow-y: auto; }
   .st-col { height: auto; overflow: visible; }
 }
+
+/* Corrección: la tarjeta crece con la vista y los botones no se superponen. */
+.st-col { min-width: 0; min-height: 0; box-sizing: border-box; }
+.st-col > .st-card { flex: 0 0 auto; min-width: 0; }
+.st-result { min-height: 0; height: auto; }
+.st-tab-panel { min-width: 0; flex: 0 0 auto; }
+.st-review-bar { position: static; flex: 0 0 auto; margin-top: 8px; }
+.st-review-actions { max-width: 100%; }
+.st-tabs { flex-wrap: wrap; max-width: 100%; }
+
+/* Solo el simulador visual se ajusta a un ancho de teléfono. */
+.st-preview-stage {
+  display: flex; flex: none; align-items: flex-start;
+  justify-content: center; width: 100%; min-height: 0;
+  overflow: visible; padding: 16px;
+}
+.st-preview-stage > article {
+  width: 100%; max-width: 360px; min-width: 0;
+  overflow-wrap: anywhere;
+}
+.st-preview-stage > .preview-tiktok { max-width: 290px; }
+.st-preview-stage .social-copy,
+.st-preview-stage .ig-caption,
+.st-preview-stage .email-message,
+.st-preview-stage .wa-bubble { max-height: none; overflow: visible; }
+.st-preview-stage .social-uploaded-image { max-width: 100%; height: auto; }
+.st-preview-stage .ig-image:not(.has-uploaded-image) { height: auto; aspect-ratio: 1; }
+@media (max-width: 1080px) {
+  .ws-studio-app { height: auto; overflow: visible; }
+  .st-split { display: grid; overflow: visible; }
+  .st-col { height: auto; overflow: visible; padding: 16px; }
+}
+@media (max-width: 520px) {
+  .st-col { padding: 10px; }
+  .st-card { padding: 14px; }
+  .st-preview-stage { padding: 8px; }
+  .st-grid-2 { grid-template-columns: 1fr; }
+  .st-review-actions { width: 100%; }
+  .st-review-actions button { flex: 1 1 auto; white-space: normal; }
+}
+/* Reducir la tarjeta derecha únicamente en la pestaña de vista previa. */
+.st-result:has([data-result-panel="preview"].active) {
+  width: 100%; max-width: 540px; margin-inline: auto;
+}
+
+
+/* AJUSTE DE DISTRIBUCIÓN: la columna, y no solo la tarjeta,
+   se hace compacta cuando se activa la vista previa visual. */
+@media (min-width: 1081px) {
+  .st-split:has([data-result-panel="preview"].active) {
+    grid-template-columns: minmax(0, 1fr) clamp(390px, 40%, 480px);
+  }
+  .st-split:has([data-result-panel="preview"].active) > .st-left {
+    padding-inline: 22px;
+  }
+  .st-split:has([data-result-panel="preview"].active) > .st-right {
+    padding: 14px 12px 24px;
+  }
+}
+
+/* La tarjeta blanca ocupa su columna completa, sin una segunda caja gris. */
+.st-result:has([data-result-panel="preview"].active) {
+  max-width: none;
+  margin-inline: 0;
+  padding: 14px;
+  gap: 12px;
+  box-sizing: border-box;
+}
+.st-result:has([data-result-panel="preview"].active) .st-preview-stage {
+  background: transparent;
+  border-radius: 0;
+  padding: 2px 0 6px;
+  min-height: 0;
+  box-sizing: border-box;
+}
+/* El simulador conserva el ancho móvil. El resto del panel se adapta. */
+.st-result:has([data-result-panel="preview"].active) .st-review-bar {
+  position: static;
+  margin-top: 0;
+}
+.st-result:has([data-result-panel="preview"].active) .st-review-actions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.st-result:has([data-result-panel="preview"].active) .st-review-actions .adm-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 10px;
+  white-space: normal;
+}
+@media (max-width: 1080px) {
+  .st-result:has([data-result-panel="preview"].active) {
+    max-width: 480px;
+    margin-inline: auto;
+  }
+}

@@ -32,6 +32,12 @@ export class Router {
           return;
         }
         
+        // El empleado consulta la guía de marca dentro de Contexto de marca.
+        if (session.user.rol === 'empleado' && path === '/marca') {
+          this.navigate('/perfil');
+          return;
+        }
+
         if (path !== '/onboarding') {
           const company = await ApiClient.getCompany();
           if (navigationId !== this.navigationId) return;

@@ -31,6 +31,7 @@ export default class ProfileController {
         // Los empleados pueden consultar, pero no administrar la empresa.
         if (this.userData.rol === 'empleado') {
            this.container.querySelectorAll('.admin-only').forEach(el => el.remove());
+           this.container.querySelector('.settings-grid')?.classList.add('personal-only');
         }
       }
 
@@ -39,12 +40,25 @@ export default class ProfileController {
       if (empRes.company) {
         this.companyData = empRes.company;
         this.renderCompanyData();
+        await this.loadBrand();
       } else {
         appRouter.navigate('/onboarding');
       }
     } catch (error) {
       console.error("Error al cargar el perfil:", error);
     }
+  }
+
+  async loadBrand() {
+    try {
+      const { marca = {} } = await ApiClient.request('/marca', 'GET');
+      const fields = { 'brand-tone': 'tono', 'brand-style': 'estilo',
+        'brand-values': 'valores', 'brand-keywords': 'palabras_clave',
+        'brand-value': 'propuesta_valor', 'brand-restrictions': 'restricciones' };
+      for (const [id, field] of Object.entries(fields)) {
+        this.container.querySelector('#' + id).textContent = marca[field] || 'No especificado';
+      }
+    } catch (error) { notify('No se pudo consultar la identidad de marca: ' + error.message, 'error'); }
   }
 
   renderCompanyData() {
@@ -75,7 +89,7 @@ export default class ProfileController {
 
   bindEvents() {
     // 1. Botón Editar Información -> Redirige al Onboarding
-    this.container.querySelector('#btn-edit-company').addEventListener('click', () => {
+    this.container.querySelector('#btn-edit-company')?.addEventListener('click', () => {
       appRouter.navigate('/onboarding');
     });
 
@@ -93,7 +107,7 @@ export default class ProfileController {
 
     this.container.querySelector('#input-company-logo')?.addEventListener('change', async (event) => {
       const file = event.target.files?.[0];
-      if (!file) return;
+      if (!file || this.userData?.rol !== 'admin') return;
       try {
         const response = await ApiClient.request('/empresa/logo', 'POST', { logo: file });
         this.container.querySelector('#cover-initial-wrap').innerHTML = `<img src="${h(response.url)}" alt="Logotipo de empresa" style="width:100%;height:100%;object-fit:cover;border-radius:18px;">`;
@@ -103,7 +117,7 @@ export default class ProfileController {
     });
 
     // 4. Botón Exportar JSON
-    this.container.querySelector('#btn-export-data').addEventListener('click', async () => {
+    this.container.querySelector('#btn-export-data')?.addEventListener('click', async () => {
       try {
         const [postsRes, catalog, audiences, campaigns, brand, evaluations] = await Promise.all([
           ApiClient.getPosts(), ApiClient.getCatalog(), ApiClient.getAudiences(),

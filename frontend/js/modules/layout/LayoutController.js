@@ -39,7 +39,7 @@ export default class LayoutController {
         
         // El servidor verifica permisos en cada operación; el menú solo refleja el rol.
         if (session.user.rol === 'empleado') {
-          this.container.querySelectorAll('.admin-only').forEach(el => el.remove());
+          this.container.querySelectorAll('#app-sidebar .admin-only').forEach(el => el.remove());
         }
       }
       
