@@ -3,8 +3,21 @@
 -- Universidad Nacional del Santa | Aplicaciones Distribuidas I
 -- MySQL / MariaDB (XAMPP) | Codificación UTF-8
 -- ============================================================
+-- Ejecutar este archivo completo UNA VEZ desde phpMyAdmin (nivel
+-- servidor, sin seleccionar una base antigua) o desde el cliente SQL.
+-- Incluye las 13 tablas, índices, claves primarias y foráneas,
+-- compatibilidad con el esquema previo de 10 tablas y datos de prueba.
+-- No usa DROP, TRUNCATE ni elimina datos existentes.
+-- No es una migración de la base antigua llamada contentai_pyme.
+-- Se utiliza contentaipyme (sin guion bajo), como en Database.php.
+-- Si existe una base con otra estructura, respaldar y revisar antes.
+-- El puerto se configura en PHP/XAMPP, no en el archivo SQL.
+-- Los datos de ejemplo son ficticios, solo para uso local académico.
+-- No desplegar públicamente con las credenciales de demostración.
 
-SET NAMES utf8mb4;
+-- Fijar también el cotejamiento de la sesión: evita que MariaDB/MySQL
+-- asignen utf8mb4_general_ci a las variables y provoquen el error 1267.
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- 0. Crear y seleccionar la base de datos.
 -- InnoDB permite transacciones y claves foráneas. utf8mb4 admite emojis.
@@ -444,14 +457,27 @@ CREATE TABLE IF NOT EXISTS configuraciones_empresa (
 -- Las inserciones se agrupan en una transacción InnoDB.
 START TRANSACTION;
 
-SET @correo_demo := 'demo@contentai.test';
-SET @crear_demo := NOT EXISTS (SELECT 1 FROM usuarios WHERE correo = @correo_demo);
+-- Normalizar ambos operandos para admitir instalaciones previas con
+-- utf8mb4_general_ci o utf8mb4_unicode_ci sin alterar sus tablas.
+SET @correo_demo := _utf8mb4'demo@contentai.test' COLLATE utf8mb4_unicode_ci;
+-- COUNT(*) = 0 evita además los avisos del analizador de phpMyAdmin
+-- asociados a la expresión SET ... NOT EXISTS.
+SET @crear_demo := (
+    SELECT COUNT(*) = 0 FROM usuarios
+    WHERE CONVERT(correo USING utf8mb4) COLLATE utf8mb4_unicode_ci
+        = CONVERT(@correo_demo USING utf8mb4) COLLATE utf8mb4_unicode_ci
+);
 
 -- 14.1 Usuario propietario. Hash bcrypt compatible con password_verify() de PHP.
 INSERT INTO usuarios (nombre, correo, password_hash, rol, rol_equipo, forzar_cambio_pass)
 SELECT 'Administrador Demo', @correo_demo, '$2y$12$rtun0abesDLq6n/bKI4m1eXAg7BYq98X6ZgB85Qvgf9QiHVtXPtyq', 'admin', 'administrador', 0
 WHERE @crear_demo = 1;
-SET @id_usuario := (SELECT id_usuario FROM usuarios WHERE correo = @correo_demo LIMIT 1);
+SET @id_usuario := (
+    SELECT id_usuario FROM usuarios
+    WHERE CONVERT(correo USING utf8mb4) COLLATE utf8mb4_unicode_ci
+        = CONVERT(@correo_demo USING utf8mb4) COLLATE utf8mb4_unicode_ci
+    LIMIT 1
+);
 
 -- 14.2 Perfil empresarial. descripcion usa las claves JSON que lee EmpresaService.
 INSERT INTO empresas (id_usuario, nombre_comercial, actividad_economica, descripcion, ubicacion)
@@ -555,5 +581,6 @@ SELECT COUNT(*) AS total_tablas FROM information_schema.tables
 WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE';
 SELECT u.id_usuario,u.nombre,u.correo,u.rol,e.nombre_comercial
 FROM usuarios u JOIN empresas e ON e.id_usuario = u.id_usuario
-WHERE u.correo = @correo_demo;
+WHERE CONVERT(u.correo USING utf8mb4) COLLATE utf8mb4_unicode_ci
+    = CONVERT(@correo_demo USING utf8mb4) COLLATE utf8mb4_unicode_ci;
 -- FIN. Si la cuenta ya existía, se mantienen sus datos anteriores.
