@@ -4,6 +4,8 @@ import { escapeHtml as h } from '../../core/utils.js';
 import { notify } from '../../ui/toast.js';
 import { previewForFormat } from './previews.js';
 import { buildVisualDataUri } from './visualBuilder.js';
+import { safeImage } from '../../ui/media.js';
+import { ShortStudio } from './ShortStudio.js';
 
 const FORMAT_LABELS = {
   publicacion: 'Publicación para redes sociales', descripcion_producto: 'Descripción de producto',
@@ -31,11 +33,15 @@ export default class CreatorController {
     this.headline = '';
     this.image = '';
     this.imagePrompt = '';
+    this.tool = 'text';
+    this.generating = false;
     this.resetPost();
     this.init();
   }
 
   $(selector) { return this.container.querySelector(selector); }
+
+  destroy() { this.shortStudio?.stop(); }
 
   resetPost() {
     this.postId = null;
@@ -56,7 +62,9 @@ export default class CreatorController {
       this.company = res.company;
       this.$('#display-tone').textContent = this.company.tone || 'Profesional';
       await this.loadContext();
+      this.shortStudio = new ShortStudio(this);
       this.bind();
+      this.switchTool('text');
       this.refreshTargetSelect();
       this.renderAll();
     } catch (error) {
@@ -169,6 +177,9 @@ export default class CreatorController {
   async generate(variant) {
     const btn = this.$('#btn-generate');
     const again = this.$('#btn-regenerate');
+    this.generating = true;
+    const toolButtons = this.container.querySelectorAll('[data-tool]');
+    toolButtons.forEach(b => b.disabled = true);
     btn.disabled = again.disabled = true;
     btn.querySelector('span').textContent = 'Construyendo contexto y generando…';
     try {
@@ -176,21 +187,23 @@ export default class CreatorController {
       this.generationId = res.generationId;
       this.resetPost();
       this.$('#input-text').value = res.text;
-      this.imagePrompt = res.imagePrompt || '';
+      this.imagePrompt = this.$('#include-visual').checked ? (res.imagePrompt || '') : '';
       this.headline = res.visualHeadline || this.company.name;
-      this.image = this.makeVisual();
+      this.image = this.$('#include-visual').checked ? this.makeVisual() : '';
       this.$('#image-prompt-text').textContent = this.imagePrompt || 'Arte comercial generado.';
       this.showSummary(res.contextSummary);
       this.renderChips(res.contextSummary);
       this.renderAll();
-      this.switchResultTab('preview');
+      this.switchTool('edit', true);
       notify(res.message || 'Contenido generado.', 'success');
     } catch (error) {
       notify('Error al generar: ' + error.message, 'error');
     } finally {
       btn.disabled = false;
       again.disabled = false;
-      btn.querySelector('span').textContent = '✦ Generar texto + imagen comercial';
+      this.generating = false;
+      toolButtons.forEach(b => b.disabled = false);
+      btn.querySelector('span').textContent = '✦ Generar contenido';
     }
   }
 
@@ -218,7 +231,23 @@ export default class CreatorController {
   updatePreview() {
     this.$('#preview-format-label').textContent = FORMAT_LABELS[this.format];
     this.$('#preview-active-channel').textContent = this.channel;
-    this.$('#live-preview').innerHTML = previewForFormat(this.format, this.channel, this.$('#input-text').value, this.company, this.image, this.headline);
+    const live = this.$('#live-preview');
+    const short = this.tool === 'short';
+    const imageOnly = this.tool === 'image';
+    live.hidden = short;
+    live.classList.toggle('st-no-image', !this.image);
+    this.$('#short-preview').hidden = !short;
+    this.$('#preview-meta').hidden = short || imageOnly;
+    this.$('.st-state-box').hidden = short;
+    this.$('#ctx-summary').classList.toggle('st-context-suppressed', short || imageOnly);
+    this.$('#preview-note').textContent = short ? 'Video vertical local · sin audio · exportación WebM.' : imageOnly ? 'Pieza gráfica de plantilla local o fotografía cargada.' : 'Simulación visual; no representa una publicación real en redes sociales.';
+    if (short) { this.shortStudio?.draw(0); return; }
+    if (imageOnly) {
+      const image = safeImage(this.image);
+      live.innerHTML = image ? `<img class="st-image-preview" src="${h(image)}" alt="Pieza gráfica comercial">` : '<div class="preview-empty"><h3>Diseño listo para crear</h3><p>Genera una pieza gráfica o sube una foto desde el panel izquierdo.</p></div>';
+      return;
+    }
+    live.innerHTML = previewForFormat(this.format, this.channel, this.$('#input-text').value, this.company, this.image, this.headline);
   }
 
   renderStatus() {
@@ -246,11 +275,28 @@ export default class CreatorController {
     this.renderStatus();
   }
 
-  switchResultTab(name) {
-    this.container.querySelectorAll('[data-result-tab]').forEach(b => b.classList.toggle('active', b.dataset.resultTab === name));
-    this.container.querySelectorAll('[data-result-panel]').forEach(p => p.classList.toggle('active', p.dataset.resultPanel === name));
-    if (name === 'preview') this.updatePreview();
-    if (name === 'versions') this.loadVersions();
+  switchTool(name, force = false) {
+    if (this.generating && !force) return;
+    const labels = {
+      text: ['Generador de textos', 'Crea publicaciones, anuncios y otros textos con el contexto de tu negocio.'],
+      image: ['Generador de imágenes', 'Crea diseños SVG, cambia el estilo o sube una fotografía.'],
+      short: ['Mini shorts', 'Construye un video vertical de tres escenas con textos animados.'],
+      edit: ['Editar contenido', 'Modifica el texto y revisa los cambios en tiempo real.'],
+      history: ['Historial de versiones', 'Consulta y recupera versiones de la publicación actual.']
+    };
+    if (!labels[name]) return;
+    if (this.tool === 'short' && name !== 'short') this.shortStudio?.stop();
+    this.tool = name;
+    this.$('#tool-title').textContent = labels[name][0];
+    this.$('#tool-description').textContent = labels[name][1];
+    this.container.querySelectorAll('[data-tool]').forEach(b => {
+      b.classList.toggle('active', b.dataset.tool === name);
+      b.setAttribute('aria-pressed', String(b.dataset.tool === name));
+    });
+    this.container.querySelectorAll('[data-tool-view]').forEach(p => p.hidden = !p.dataset.toolView.split(' ').includes(name));
+    this.updatePreview();
+    if (name === 'history') this.loadVersions();
+    this.$('.st-left').scrollTop = 0;
   }
 
   async loadVersions() {
@@ -301,7 +347,7 @@ export default class CreatorController {
       this.savedText = this.$('#input-text').value;
       this.savedImage = this.image;
       this.renderStatus();
-      if (this.$('[data-result-panel="versions"]').classList.contains('active')) this.loadVersions();
+      if (this.tool === 'history') this.loadVersions();
       notify({ draft: 'Borrador guardado.', approved: 'Contenido aprobado.', discarded: 'Contenido descartado.' }[target], 'success');
     } catch (error) {
       notify('Error al guardar: ' + error.message, 'error');
@@ -340,9 +386,40 @@ export default class CreatorController {
       this.container.querySelectorAll('#channel-picker .platform-button').forEach(x => x.classList.toggle('active', x === b));
       this.updatePreview();
     });
-    this.$('#result-tabs').addEventListener('click', e => {
-      const b = e.target.closest('[data-result-tab]');
-      if (b) this.switchResultTab(b.dataset.resultTab);
+    // Menú independiente del sidebar principal. Conserva la preferencia local.
+    const tools = this.$('#studio-tools');
+    const toggle = this.$('#studio-tools-toggle');
+    const storageKey = 'contentai.studio.toolsCollapsed';
+    let collapsed = window.matchMedia('(max-width: 640px)').matches;
+    try {
+      const stored = localStorage.getItem(storageKey);
+      if (stored === 'true' || stored === 'false') collapsed = stored === 'true';
+    } catch (_) { /* Si el navegador bloquea storage, el menú sigue funcionando. */ }
+    const applyToolsState = () => {
+      tools.classList.toggle('is-collapsed', collapsed);
+      toggle.setAttribute('aria-expanded', String(!collapsed));
+      const label = collapsed ? 'Expandir herramientas' : 'Contraer herramientas';
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+    };
+    applyToolsState();
+    toggle.addEventListener('click', () => {
+      collapsed = !collapsed;
+      applyToolsState();
+      try { localStorage.setItem(storageKey, String(collapsed)); } catch (_) {}
+    });
+    this.$('#studio-tools').addEventListener('click', e => {
+      const b = e.target.closest('[data-tool]');
+      if (b) this.switchTool(b.dataset.tool);
+    });
+    this.shortStudio.bind();
+    this.$('#btn-download-visual').addEventListener('click', () => {
+      const url = safeImage(this.image);
+      if (!url) { notify('Primero genera o carga una imagen.', 'error'); return; }
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = url.startsWith('data:image/svg+xml') ? 'contentai-arte.svg' : (url.split('/').pop().split('?')[0] || 'contentai-imagen');
+      a.click();
     });
     this.$('#input-topic').addEventListener('input', () => this.updateCounters());
     this.$('#input-text').addEventListener('input', () => { this.updateCounters(); this.updatePreview(); this.renderStatus(); });
@@ -354,12 +431,14 @@ export default class CreatorController {
     this.$('#btn-regenerate').addEventListener('click', () => { this.variant++; this.generate(this.variant); });
 
     this.$('#btn-new-visual').addEventListener('click', () => {
-      this.headline = this.headline || this.$('#input-topic').value.slice(0, 54) || this.company.name;
+      this.headline = this.$('#visual-title').value.trim() || this.selectedItem()?.nombre || this.headline || this.company.name;
+      this.imagePrompt = `Pieza SVG local: ${this.headline}`;
+      this.$('#image-prompt-text').textContent = this.imagePrompt;
       this.image = this.makeVisual();
       this.renderAll();
       notify('Mockup visual actualizado (simulación, no es imagen generada por IA).', 'info');
     });
-    this.$('#btn-remove-image').addEventListener('click', () => { this.image = ''; this.renderAll(); });
+    this.$('#btn-remove-image').addEventListener('click', () => { this.image = ''; this.imagePrompt = ''; this.$('#image-prompt-text').textContent = 'Sin pieza gráfica adjunta.'; this.renderAll(); });
     this.$('#input-upload-image').addEventListener('change', async e => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -394,7 +473,7 @@ export default class CreatorController {
       if (!v) return;
       this.$('#input-text').value = v.texto;
       this.renderAll();
-      this.switchResultTab('text');
+      this.switchTool('edit');
       notify(`Versión ${v.numero} cargada. Guarda para crear una nueva versión.`, 'info');
     });
   }
