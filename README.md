@@ -14,7 +14,7 @@ Aplicación web cliente-servidor para crear y gestionar contenidos comerciales c
 
 1. Copiar o clonar la carpeta `ContentAI_PYME` dentro de `C:\xampp\htdocs`.
 2. Abrir XAMPP e iniciar Apache y MySQL.
-3. Entrar a `http://localhost/phpmyadmin/`. En el nivel del servidor (sin seleccionar una base de datos antigua), pulsar **Importar** y elegir `database/contentai_pyme.sql` (o el SQL unificado de `03_BaseDatos/` si se utiliza la entrega organizada por carpetas). Pulsar **Importar** al final.
+3. Entrar a `http://localhost/phpmyadmin/`. En el nivel del servidor (sin seleccionar una base de datos antigua), pulsar **Importar** y elegir el SQL unificado local `contentai_pyme_corregido.sql` (o `database/contentai_pyme.sql` si corresponde a la versión local). No utilizar `contentai_pyme_servidor.sql` para esta instalación. Pulsar **Importar** al final.
 4. Verificar que se creó la base `contentaipyme` (sin guion bajo) con 13 tablas. El mismo archivo incluye las tablas administrativas y datos ficticios; no se requiere un segundo script.
 5. Abrir `http://localhost/ContentAI_PYME/frontend/` y pulsar **Ingresar**.
 
@@ -54,28 +54,25 @@ Los registros iniciales, el contenido precargado, la medición comercial y el co
 
 - `frontend/`: interfaz web y lógica de presentación.
 - `backend/`: API PHP, controladores, servicios, repositorios y conexión PDO.
-- `database/contentai_pyme.sql`: creación de la base, las 13 tablas y datos de prueba.
+- `database/`: scripts SQL; versión local con datos de prueba y versión del servidor con las 13 tablas, sin datos demo.
 - `scripts/`: pruebas y validaciones del proyecto.
 
 ## Despliegue en el servidor del curso
 
-El código fuente se entrega mediante FTPS, conservando las carpetas `frontend/` y `backend/` en el mismo nivel. El archivo `index.html` de la raíz redirige automáticamente a `frontend/`.
+El sistema se encuentra desplegado en el alojamiento del curso mediante FTPS, con la conexión a MySQL configurada, según la comprobación del equipo. El archivo `index.html` de la raíz redirige automáticamente al frontend.
 
-Actualmente no se dispone de acceso a la base de datos del servidor del curso. Por ello, el despliegue funcional completo queda pendiente de su habilitación. La interfaz podrá visualizarse si el alojamiento permite el acceso web, pero el inicio de sesión y las operaciones que dependen de MySQL requerirán una conexión válida.
+**Acceso web (ruta prevista):** https://aplicacionesdistribuidas.solucionesinformaticas.pe/Grupo07_ContentAI/02-Codigo_Fuente/
 
-Para completar el despliegue:
+**Acceso para el docente:** iniciar sesión con la cuenta de revisión facilitada por el grupo por separado, o registrar una cuenta de prueba desde la aplicación. La cuenta de demostración indicada en este README corresponde a la instalación local; no está incluida en el SQL del servidor.
 
-1. Obtener del docente el host, puerto, nombre de la base de datos, usuario y contraseña de MySQL/MariaDB.
-2. Importar el SQL unificado entregado en la carpeta `03_BaseDatos/` (o `database/contentai_pyme.sql` en la copia local). Si el alojamiento asigna una base de datos con otro nombre, seleccionarla y adaptar las instrucciones `CREATE DATABASE` y `USE` del script según los permisos disponibles.
-3. Configurar la conexión en `backend/src/Infrastructure/Database.php` mediante los parámetros del servidor, sin publicar credenciales privadas.
-4. Acceder a la URL del proyecto y verificar el inicio de sesión y los módulos. Para una revisión en línea, utilizar una cuenta de prueba con contraseña propia, no la contraseña demo local.
+La base de datos asignada es `rkhklybi_contentai_pyme`. Se utiliza `contentai_pyme_servidor.sql`, que contiene las 13 tablas y sus relaciones, sin crear una base adicional ni precargar credenciales de demostración. La conexión se configura en `backend/src/Infrastructure/Database.php`. Las credenciales privadas de MySQL no se incluyen en esta documentación.
 
-Mientras se habilita la base de datos remota, el docente puede ejecutar el proyecto completo en XAMPP siguiendo las instrucciones de instalación anteriores.
+No es necesario instalar XAMPP ni importar nuevamente el SQL para revisar la aplicación en línea. Para ejecutarla localmente, utilizar la versión local del conector y el SQL unificado original, siguiendo las instrucciones anteriores.
 
 ## Solución de problemas
 
 - Si la página no abre, comprobar Apache y la ubicación de la carpeta en `htdocs`.
-- Si falla el inicio de sesión, comprobar que MySQL está activo y que el script se importó en `contentaipyme`.
+- Si falla el inicio de sesión local, comprobar que MySQL está activo y que el script se importó en `contentaipyme`. En el servidor, verificar la conexión a la base asignada.
 - Si ya existe una base antigua llamada `contentai_pyme`, no eliminarla. El script usa `contentaipyme`, sin guion bajo. No es una migración de la estructura antigua de siete tablas.
 - Si el esquema existente tiene modificaciones incompatibles, realizar un respaldo y revisar las diferencias antes de importar. El script no contiene instrucciones para borrar tablas ni registros.
 - No exponer XAMPP, phpMyAdmin ni la cuenta demo a Internet.
