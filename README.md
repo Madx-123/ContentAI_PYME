@@ -14,7 +14,7 @@ Aplicación web cliente-servidor para crear y gestionar contenidos comerciales c
 
 1. Copiar o clonar la carpeta `ContentAI_PYME` dentro de `C:\xampp\htdocs`.
 2. Abrir XAMPP e iniciar Apache y MySQL.
-3. Entrar a `http://localhost/phpmyadmin/`. En el nivel del servidor (sin seleccionar una base de datos antigua), pulsar **Importar** y elegir `database/contentai_pyme.sql`. Pulsar **Importar** al final.
+3. Entrar a `http://localhost/phpmyadmin/`. En el nivel del servidor (sin seleccionar una base de datos antigua), pulsar **Importar** y elegir `database/contentai_pyme.sql` (o el SQL unificado de `03_BaseDatos/` si se utiliza la entrega organizada por carpetas). Pulsar **Importar** al final.
 4. Verificar que se creó la base `contentaipyme` (sin guion bajo) con 13 tablas. El mismo archivo incluye las tablas administrativas y datos ficticios; no se requiere un segundo script.
 5. Abrir `http://localhost/ContentAI_PYME/frontend/` y pulsar **Ingresar**.
 
@@ -56,6 +56,21 @@ Los registros iniciales, el contenido precargado, la medición comercial y el co
 - `backend/`: API PHP, controladores, servicios, repositorios y conexión PDO.
 - `database/contentai_pyme.sql`: creación de la base, las 13 tablas y datos de prueba.
 - `scripts/`: pruebas y validaciones del proyecto.
+
+## Despliegue en el servidor del curso
+
+El código fuente se entrega mediante FTPS, conservando las carpetas `frontend/` y `backend/` en el mismo nivel. El archivo `index.html` de la raíz redirige automáticamente a `frontend/`.
+
+Actualmente no se dispone de acceso a la base de datos del servidor del curso. Por ello, el despliegue funcional completo queda pendiente de su habilitación. La interfaz podrá visualizarse si el alojamiento permite el acceso web, pero el inicio de sesión y las operaciones que dependen de MySQL requerirán una conexión válida.
+
+Para completar el despliegue:
+
+1. Obtener del docente el host, puerto, nombre de la base de datos, usuario y contraseña de MySQL/MariaDB.
+2. Importar el SQL unificado entregado en la carpeta `03_BaseDatos/` (o `database/contentai_pyme.sql` en la copia local). Si el alojamiento asigna una base de datos con otro nombre, seleccionarla y adaptar las instrucciones `CREATE DATABASE` y `USE` del script según los permisos disponibles.
+3. Configurar la conexión en `backend/src/Infrastructure/Database.php` mediante los parámetros del servidor, sin publicar credenciales privadas.
+4. Acceder a la URL del proyecto y verificar el inicio de sesión y los módulos. Para una revisión en línea, utilizar una cuenta de prueba con contraseña propia, no la contraseña demo local.
+
+Mientras se habilita la base de datos remota, el docente puede ejecutar el proyecto completo en XAMPP siguiendo las instrucciones de instalación anteriores.
 
 ## Solución de problemas
 
