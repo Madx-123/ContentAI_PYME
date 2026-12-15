@@ -1,0 +1,8 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI} ^(.*?/)(?:index\.html|frontend/?)?$
+    RewriteRule ^(?:index\.html|frontend/?)?$ %1public/ [R=302,L]
+    RewriteRule !^public(?:/|$) - [F,L,NC]
+</IfModule>

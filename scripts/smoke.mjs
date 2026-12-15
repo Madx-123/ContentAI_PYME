@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildCopy } from '../frontend/js/modules/creator/engine.js';
-import { previewView } from '../frontend/js/modules/creator/previews.js';
-import { escapeHtml } from '../frontend/js/core/utils.js';
-import { ApiClient } from '../frontend/js/core/ApiClient.js';
+import { buildCopy } from '../public/js/modules/creator/engine.js';
+import { previewView } from '../public/js/modules/creator/previews.js';
+import { escapeHtml } from '../public/js/core/utils.js';
+import { ApiClient } from '../public/js/core/ApiClient.js';
 
 const company = { name: 'Café Santa', sector: 'Cafetería', tone: 'Cercano y amigable' };
 
@@ -25,19 +25,23 @@ test('vista previa escapa entrada HTML de usuario', () => {
 
 test('cliente API construye ruta relativa y envía datos', async () => {
   const previousFetch = globalThis.fetch;
-  let address = '';
-  let requested = null;
+  const requests = [];
   try {
     globalThis.fetch = async (url, options) => {
-      address = url;
-      requested = options;
+      requests.push({ url, options });
+      if (url.endsWith('/api/csrf-token')) {
+        return { ok: true, status: 200, text: async () => '{"token":"test-token"}' };
+      }
       return { ok: true, status: 200, text: async () => '{"status":"success"}' };
     };
     const result = await ApiClient.register('Ana', 'ana@example.com', 'pass123');
     assert.equal(result.status, 'success');
-    assert.match(address, /\/backend\/index\.php\?route=%2Fregistro$/);
-    assert.equal(requested.credentials, 'same-origin');
-    assert.equal(requested.body.get('correo'), 'ana@example.com');
+    const [csrf, registration] = requests;
+    assert.match(csrf.url, /\/api\/csrf-token$/);
+    assert.match(registration.url, /\/api\/registro$/);
+    assert.equal(registration.options.credentials, 'same-origin');
+    assert.equal(registration.options.headers['X-CSRF-TOKEN'], 'test-token');
+    assert.equal(registration.options.body.get('correo'), 'ana@example.com');
   } finally {
     globalThis.fetch = previousFetch;
   }

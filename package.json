@@ -3,8 +3,9 @@
   "version": "1.2.0",
   "private": true,
   "type": "module",
-  "description": "ContentAI-PYME: frontend modular y backend PHP organizado en capas",
+  "description": "ContentAI-PYME: frontend modular y backend Laravel",
   "scripts": {
+    "test:api": "node --test ./scripts/api-persistence.test.mjs",
     "check": "node ./scripts/check.mjs",
     "test": "node --test ./scripts/smoke.mjs ./scripts/architecture.test.mjs"
   }

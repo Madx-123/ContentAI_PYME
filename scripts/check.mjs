@@ -8,7 +8,7 @@ const walk = folder => readdirSync(folder, { withFileTypes: true }).flatMap(entr
   const file = join(folder, entry.name);
   return entry.isDirectory() ? walk(file) : [file];
 });
-const scripts = walk(join(root, 'frontend/js')).filter(file => file.endsWith('.js'));
+const scripts = walk(join(root, 'public/js')).filter(file => file.endsWith('.js'));
 let failed = 0;
 for (const file of scripts) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });

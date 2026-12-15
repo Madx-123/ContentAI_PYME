@@ -4,25 +4,26 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { routes } from '../frontend/js/core/routes.js';
+import { routes } from '../public/js/core/routes.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const front = join(root, 'frontend');
+const front = join(root, 'public');
 const scripts = join(front, 'js');
+const views = join(root, 'resources/views');
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 const walk = dir => readdirSync(dir, { withFileTypes: true }).flatMap(x => x.isDirectory() ? walk(join(dir,x.name)) : [join(dir,x.name)]);
 
 test('todas las rutas privadas y públicas tienen HTML y controlador propios', () => {
   for (const [url, entry] of Object.entries(routes)) {
-    assert.ok(existsSync(join(front, entry.template)), `Falta vista de ruta ${url}: ${entry.template}`);
+    assert.ok(existsSync(join(views, entry.template.replace('./vistas/', 'modules/') + '.blade.php')), `Falta vista de ruta ${url}: ${entry.template}`);
     if (entry.controller) assert.ok(existsSync(resolve(join(scripts, 'core'), entry.controller)), `Falta controlador de ruta ${url}: ${entry.controller}`);
   }
   assert.ok(Object.keys(routes).length >= 14);
 });
 
 test('la hoja de entrada y todas las importaciones CSS son válidas', () => {
-  const html = readFileSync(join(front, 'index.html'), 'utf8');
-  assert.match(html, /href="\.\/css\/app\.css"/);
+  const html = readFileSync(join(views, 'app.blade.php'), 'utf8');
+  assert.match(html, /asset\('css\/app\.css'\)/);
   const cssPath = join(front,'css','app.css');
   assert.ok(existsSync(cssPath));
   const css = readFileSync(cssPath, 'utf8');
@@ -44,7 +45,7 @@ test('imports JavaScript relativos son archivos existentes', () => {
 });
 
 test('landing y JavaScript originales permanecen intactos', () => {
-  assert.equal(sha256(readFileSync(join(front,'js/modules/landing/landing.html'))), '57969c42791ff06f6495fd29dfbbd8e0bdb4f85e5da1e40d830d0f2748ec5216');
+  assert.equal(sha256(readFileSync(join(views,'modules/landing/landing.blade.php'))), '57969c42791ff06f6495fd29dfbbd8e0bdb4f85e5da1e40d830d0f2748ec5216');
   assert.equal(sha256(readFileSync(join(front,'js/modules/landing/LandingController.js'))), '73617a4a81696efa00da614a76b87ece4f7ec28d5dea61375608cf0ea2885f57');
   const landingCss = readFileSync(join(front,'css/modules/landing/styles.css'), 'utf8');
   assert.match(landingCss, /\.lpv-hero/);

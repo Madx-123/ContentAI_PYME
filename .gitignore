@@ -2,10 +2,12 @@
 .env.*
 !.env.example
 node_modules/
+/vendor/
+/.composer-cache/
+/.laravel-scaffold/
 .DS_Store
 Thumbs.db
 
 # Archivos de usuario; mantener solo la política de Apache.
-frontend/assets/uploads/*
-!frontend/assets/uploads/.htaccess
-backend/storage/*
+public/assets/uploads/*
+!public/assets/uploads/.htaccess
