@@ -1300,3 +1300,54 @@
   .st-left .st-tools.is-collapsed { flex-basis:44px; padding:3px; }
   .st-left .st-tools.is-collapsed .st-tools-toggle { flex-direction:row; }
 }
+
+
+/* ============================================================
+   Ajustes del rediseño: el título vive en la cabecera del
+   área de trabajo; en celular las herramientas pasan a una
+   barra horizontal y los selectores se deslizan en una fila.
+   ============================================================ */
+.ws-studio-title h1,
+.ws-studio-dot,
+.ws-studio-sep {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.dashboard-shell .ws-studio-topbar { min-height: 0; padding: 12px 28px; background: transparent; }
+.ws-studio-title { flex-wrap: wrap; gap: 8px; }
+.dashboard-shell .ws-tone-indicator { background: var(--ws-surface); border: 1px solid var(--ws-line); }
+
+@media (max-width: 800px) {
+  .dashboard-shell .ws-studio-topbar { padding: 4px 14px 0; border-bottom: 0; }
+  .dashboard-shell .ws-tone-indicator { font-size: 11px; padding: 5px 10px; }
+
+  .dashboard-shell .st-left { flex-direction: column; align-items: stretch; gap: 12px; padding: 12px 14px 20px; }
+  .dashboard-shell .st-left .st-tools,
+  .dashboard-shell .st-left .st-tools.is-collapsed {
+    position: static; flex: 0 0 auto; width: 100%; flex-direction: row; padding: 5px;
+  }
+  .dashboard-shell .st-left .st-tools .st-tools-toggle { display: none; }
+  .dashboard-shell .st-tools-options {
+    flex-direction: row; gap: 4px; overflow-x: auto; scrollbar-width: none;
+  }
+  .dashboard-shell .st-tools-options::-webkit-scrollbar { display: none; }
+  .dashboard-shell .st-left .st-tools button,
+  .dashboard-shell .st-left .st-tools.is-collapsed button {
+    flex: 1 0 auto; width: auto; flex-direction: row; justify-content: center;
+    gap: 6px; padding: 9px 12px; font-size: 12px; white-space: nowrap; text-align: center;
+  }
+  .dashboard-shell .st-left .st-tools button > span { display: inline; }
+
+  .dashboard-shell .st-left #channel-picker,
+  .dashboard-shell .st-target-tabs {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none;
+  }
+  .dashboard-shell .st-left #channel-picker::-webkit-scrollbar,
+  .dashboard-shell .st-target-tabs::-webkit-scrollbar { display: none; }
+  .dashboard-shell .st-left #channel-picker .platform-button,
+  .dashboard-shell .st-target-tabs button { flex: 0 0 auto; white-space: nowrap; }
+
+  .dashboard-shell .st-tool-workspace .st-format-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-shell .st-tool-workspace .st-card { padding: 16px; border-radius: 18px; }
+  .dashboard-shell .st-right { padding: 0 14px 20px; }
+}

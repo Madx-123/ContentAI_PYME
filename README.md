@@ -16,11 +16,20 @@ Requiere PHP 8.2.12 o superior con PDO MySQL, Composer y MySQL/MariaDB. Node.js 
 
    Si ya tienes un archivo .env, conserva tus valores y completa los campos de la plantilla.
 
-2. Crea la base vacía contentaipyme en tu instancia local, o usa la base existente si contiene tus datos. Configura en .env los valores DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME y DB_PASSWORD de esa instancia.
-3. Ejecuta php artisan migrate y luego php artisan serve. Abre http://127.0.0.1:8000/ o la dirección que muestre Artisan.
-4. Registra una cuenta local desde la aplicación. Configura un negocio y crea su catálogo para probar el Estudio IA. Selecciona el motor Demo para generar texto sin claves externas.
+2. Crea la base vacía contentaipyme (utf8mb4_unicode_ci) en tu instancia local, o usa la base existente si contiene tus datos. Configura en .env los valores DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME y DB_PASSWORD de esa instancia.
+3. Instala el esquema con una de estas opciones:
+   - phpMyAdmin: selecciona la base e importa database/contentai_pyme.sql. El mismo archivo sirve para el hosting compartido, sobre la base asignada.
+   - Consola: php artisan migrate.
 
-En XAMPP, abre http://localhost/ContentAI_PYME/ con Apache en el puerto 80. Esa dirección redirige a public/ con mod_rewrite y AllowOverride habilitados. En el equipo de desarrollo, la base contentaipyme se encuentra en el MySQL de XAMPP por el puerto 3307. Si usas otra instancia, actualiza DB_PORT en .env.
+   El SQL se puede volver a importar sin perder datos y actualiza bases instaladas con versiones anteriores.
+4. Ejecuta php artisan serve y abre http://127.0.0.1:8000/, o usa Apache de XAMPP.
+5. Registra una cuenta local desde la aplicación. Configura un negocio y crea su catálogo para probar el Estudio IA. Selecciona el motor Demo para generar texto sin claves externas.
+
+En XAMPP, abre http://localhost/ContentAI-PYMES/ con Apache en el puerto 80. Esa dirección redirige a public/ con mod_rewrite y AllowOverride habilitados. El MySQL de XAMPP usa el puerto 3306; si usas otra instancia, actualiza DB_PORT en .env.
+
+## Conexión con la IA
+
+config/contentai.php es el único archivo de conexión con la IA, y lee sus valores de .env. Para conectar un proveedor real, completa OPENAI_API_KEY o GEMINI_API_KEY en .env y, si quieres, AI_PROVIDER (auto, openai, gemini o demo). Mientras no haya claves, el Estudio IA usa el motor demo, que redacta con los datos reales del negocio. Cada solicitud queda registrada en la tabla generaciones, con el proveedor, el modelo, los tokens, la duración y el error si falló.
 
 ## Organización
 

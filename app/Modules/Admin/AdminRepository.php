@@ -91,10 +91,10 @@ final class AdminRepository
     {
         $db = Database::connection();
 
-        $genMonth = $db->prepare('SELECT COUNT(*) FROM generaciones WHERE id_empresa = ? AND YEAR(creado_en) = YEAR(CURDATE()) AND MONTH(creado_en) = MONTH(CURDATE())');
+        $genMonth = $db->prepare("SELECT COUNT(*) FROM generaciones WHERE id_empresa = ? AND estado = 'completada' AND creado_en >= DATE_FORMAT(CURDATE(), '%Y-%m-01')");
         $genMonth->execute([$companyId]);
 
-        $genTotal = $db->prepare('SELECT COUNT(*) FROM generaciones WHERE id_empresa = ?');
+        $genTotal = $db->prepare("SELECT COUNT(*) FROM generaciones WHERE id_empresa = ? AND estado = 'completada'");
         $genTotal->execute([$companyId]);
 
         $postsTotal = $db->prepare('SELECT COUNT(*) FROM posts WHERE id_empresa = ?');

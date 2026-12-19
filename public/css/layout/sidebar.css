@@ -1,74 +1,64 @@
 /* ============================================================
-   SIDEBAR — único responsable de escritorio y móvil
+   SIDEBAR — único responsable del menú en escritorio y móvil
+   (menú lateral, riel plegado, panel deslizable y barra inferior).
    No agregar reglas de menú en hojas de otros módulos.
+
+   ≥1200px  menú fijo con etiquetas (plegable con .sidebar-rail)
+   801–1199 riel de iconos que se despliega sobre el contenido
+   ≤800px   panel deslizable + barra de navegación inferior
    ============================================================ */
 
 .dashboard-shell .app-sidebar {
   position: fixed;
   inset: 0 auto 0 0;
   width: var(--sidebar-collapsed);
-  background: #ffffff;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  background: var(--ws-surface);
   border-right: 1px solid var(--ws-line);
-  padding: 20px 14px 16px;
+  padding: 18px 12px 14px;
   z-index: 100;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   white-space: nowrap;
-  transition:
-    width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: width .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s cubic-bezier(.2,.8,.2,1);
 }
 
 .dashboard-shell .workspace {
   margin-left: var(--sidebar-collapsed);
-  background: var(--ws-bg);
-  transition: margin-left 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: margin-left .28s cubic-bezier(.2,.8,.2,1);
 }
 
-@media (min-width: 801px) {
-
-  .dashboard-shell .app-sidebar:hover,
-  .dashboard-shell .app-sidebar:has(:focus-visible) {
-    width: var(--sidebar-width);
-    box-shadow: 14px 0 40px rgba(17, 19, 23, 0.05);
-  }
-
-  .dashboard-shell:has(.app-sidebar:hover) .workspace,
-  .dashboard-shell:has(.app-sidebar :focus-visible) .workspace {
-    margin-left: var(--sidebar-width);
-  }
-
-}
-
+/* ---------- Cabecera de marca ---------- */
 .dashboard-shell .sidebar-heading {
   height: 44px;
-  margin-bottom: 28px;
-  padding: 0 4px !important;
+  margin-bottom: 18px;
+  padding: 0 7px;
   display: flex;
   align-items: center;
-  justify-content: flex-start !important;
 }
 
 .dashboard-shell .sidebar-logo-full {
-  display: inline-flex !important;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  text-decoration: none;
+  gap: 11px;
 }
 
 .ws-brand-mark {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 12px;
   background: var(--ws-ink);
-  color: #ffffff;
-  font: 800 21px/1 "Manrope", sans-serif;
+  color: #fff;
+  font: 800 20px/1 "Manrope", sans-serif;
   font-style: normal;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   position: relative;
+  box-shadow: 0 6px 16px rgba(17, 19, 23, .16);
 }
 
 .ws-brand-mark span {
@@ -76,278 +66,237 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #dff48a;
+  background: var(--ws-lime);
   top: 7px;
   right: 7px;
 }
 
 .ws-brand-text {
   font: 800 19px/1 "Manrope", sans-serif;
-  letter-spacing: -0.06em;
+  letter-spacing: -.06em;
   color: var(--ws-ink);
-  opacity: 0;
-  transform: translateX(-8px);
-  transition: opacity 0.22s ease, transform 0.26s ease;
 }
 
-.ws-brand-text em {
-  font-style: normal;
-  color: var(--ws-blue);
-}
+.ws-brand-text em { font-style: normal; color: var(--ws-blue); }
 
 .ws-brand-text small {
   font: 800 8px/1 "Manrope", sans-serif;
-  letter-spacing: 0.14em;
+  letter-spacing: .14em;
   color: var(--ws-muted);
   margin-left: 5px;
 }
 
-.dashboard-shell .sidebar-section-title {
-  display: block !important;
-  font: 800 9.5px/1 "Manrope", sans-serif;
-  letter-spacing: 0.16em;
-  color: #9ca3af;
-  padding: 0 12px;
-  margin-bottom: 10px;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
+/* ---------- Navegación ---------- */
 .dashboard-shell .side-nav {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  width: 100%;
-  min-width: 0;
-  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
 }
+.dashboard-shell .side-nav::-webkit-scrollbar { display: none; }
+
+.dashboard-shell .sidebar-section-title {
+  font: 800 9.5px/1 "Manrope", sans-serif;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #a1a6b0;
+  padding: 16px 14px 8px;
+  height: 34px;
+  box-sizing: border-box;
+}
+.dashboard-shell .side-nav > .sidebar-section-title:first-child { padding-top: 4px; height: 22px; }
 
 .dashboard-shell .side-link {
-  display: flex !important;
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  overflow: hidden;
-
+  position: relative;
+  display: flex;
   align-items: center;
-  justify-content: flex-start !important;
-  gap: 12px;
-  height: 46px;
-  min-height: 46px;
-  padding: 0 5px !important;
-  border-radius: 999px;
-  color: #525866;
-  font: 700 12.5px/1 "Manrope", sans-serif;
-  transition: background 0.2s ease, color 0.2s ease;
+  gap: 10px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 4px;
+  border-radius: 12px;
+  color: #4b5160;
+  font: 700 13px/1 "Manrope", sans-serif;
+  letter-spacing: -.01em;
+  transition: background .18s ease, color .18s ease;
 }
 
 .dashboard-shell .side-link-icon {
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  max-width: 38px !important;
-  flex: 0 0 38px !important;
-  border-radius: 50%;
+  width: 38px;
+  height: 34px;
+  flex: 0 0 38px;
   display: grid;
   place-items: center;
   color: inherit;
-  transition: background 0.2s ease, color 0.2s ease;
 }
 
-.dashboard-shell .side-link-icon svg {
-  width: 19px;
-  height: 19px;
+.dashboard-shell .side-link-icon svg { width: 19px; height: 19px; }
+.dashboard-shell .side-link-label { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
+
+.dashboard-shell .side-link-badge {
+  font: 800 9px/1 "Manrope", sans-serif;
+  font-style: normal;
+  letter-spacing: .08em;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--ws-lime);
+  color: #2c3410;
+  margin-right: 8px;
 }
 
-.dashboard-shell .side-link-label {
-  flex: 0 1 auto !important;
-  opacity: 0;
-  transform: translateX(-6px);
-  transition: opacity 0.2s ease, transform 0.24s ease;
-}
-
-.dashboard-shell .side-link:hover {
+.dashboard-shell .side-link:hover:not(.active),
+.dashboard-shell .side-link:focus-visible:not(.active) {
   background: var(--ws-pill);
   color: var(--ws-ink);
 }
 
 .dashboard-shell .side-link.active {
   background: var(--ws-ink);
-  color: #ffffff;
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(17, 19, 23, .14);
 }
+.dashboard-shell .side-link.active:hover { color: #fff; }
+.dashboard-shell .side-link.active .side-link-badge { background: rgba(255,255,255,.16); color: #fff; }
 
-.dashboard-shell .side-link.active .side-link-icon {
-  color: #ffffff;
-}
+/* ---------- Perfil inferior ---------- */
+.dashboard-shell .sidebar-spacer { flex: 0 0 10px; }
 
 .dashboard-shell .sidebar-profile {
-  border: 0;
-  background: var(--ws-pill);
-  border-radius: 999px;
-  padding: 5px !important;
-  min-height: 48px;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
-  justify-content: flex-start !important;
   gap: 10px;
+  min-height: 52px;
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--ws-pill);
 }
 
 .dashboard-shell .profile-avatar {
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
-  border-radius: 50%;
-  background: var(--ws-ink);
-  color: #ffffff;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1b1e25, #3a3f4b);
+  color: #fff;
   display: grid;
   place-items: center;
+  font: 800 13px/1 "Manrope", sans-serif;
+  overflow: hidden;
 }
+.dashboard-shell .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
-.dashboard-shell .profile-avatar svg {
-  width: 17px;
-  height: 17px;
-}
-
-.dashboard-shell .sidebar-profile-copy {
-  display: block !important;
-  min-width: 0;
-  flex: 1;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
+.dashboard-shell .sidebar-profile-copy { min-width: 0; flex: 1; }
 .dashboard-shell .sidebar-profile-copy strong {
   display: block;
-  font: 800 12px/1.2 "Manrope", sans-serif;
+  font: 800 12.5px/1.25 "Manrope", sans-serif;
   color: var(--ws-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-
-.dashboard-shell .sidebar-profile-copy small {
-  display: block;
-  font-size: 10px;
-  color: var(--ws-muted);
-}
+.dashboard-shell .sidebar-profile-copy small { display: block; font-size: 10.5px; color: var(--ws-muted); }
 
 .dashboard-shell .sidebar-logout {
-  display: inline-flex !important;
   width: 34px;
   height: 34px;
   min-width: 34px;
   min-height: 34px;
-  border-radius: 50%;
-  opacity: 0;
-  pointer-events: none;
-  color: #525866;
-  transition: opacity 0.2s ease, background 0.2s ease, color 0.2s ease;
+  border-radius: 10px;
+  color: #5b616e;
+}
+.dashboard-shell .sidebar-logout:hover { background: #fff; color: #dc2626; }
+
+/* ---------- Estado riel: etiquetas ocultas hasta desplegar ---------- */
+.dashboard-shell .ws-brand-text,
+.dashboard-shell .sidebar-section-title,
+.dashboard-shell .side-link-label,
+.dashboard-shell .side-link-badge,
+.dashboard-shell .sidebar-profile-copy,
+.dashboard-shell .sidebar-logout {
+  transition: opacity .2s ease, transform .24s ease;
 }
 
-.dashboard-shell .sidebar-logout:hover {
-  background: #ffffff;
-  color: #dc2626;
-}
-
-@media (min-width: 801px) {
-
-  .dashboard-shell .app-sidebar:hover .ws-brand-text,
-  .dashboard-shell .app-sidebar:hover .sidebar-section-title,
-  .dashboard-shell .app-sidebar:hover .side-link-label,
-  .dashboard-shell .app-sidebar:hover .sidebar-profile-copy,
-  .dashboard-shell .app-sidebar:has(:focus-visible) .ws-brand-text,
-  .dashboard-shell .app-sidebar:has(:focus-visible) .sidebar-section-title,
-  .dashboard-shell .app-sidebar:has(:focus-visible) .side-link-label,
-  .dashboard-shell .app-sidebar:has(:focus-visible) .sidebar-profile-copy {
-    opacity: 1;
-    transform: translateX(0);
+/* Riel: solo iconos hasta pasar el cursor; al desplegar flota sobre el contenido.
+   Aplica en tablet (801–1199) y en escritorio cuando el usuario pliega el menú. */
+@media (min-width: 801px) and (max-width: 1199px) {
+  .dashboard-shell .app-sidebar:not(:hover):not(:has(:focus-visible)) :is(.ws-brand-text, .side-link-label, .side-link-badge, .sidebar-profile-copy, .sidebar-logout) {
+    opacity: 0; transform: translateX(-6px); pointer-events: none;
   }
-
-  .dashboard-shell .app-sidebar:hover .sidebar-logout,
-  .dashboard-shell .app-sidebar:has(:focus-visible) .sidebar-logout {
-    opacity: 1;
-    pointer-events: auto;
+  .dashboard-shell .app-sidebar:not(:hover):not(:has(:focus-visible)) .sidebar-section-title { opacity: 0; }
+  .dashboard-shell .app-sidebar:is(:hover, :has(:focus-visible)) {
+    width: var(--sidebar-width);
+    box-shadow: 18px 0 48px rgba(17, 19, 23, .09);
   }
 }
 
-@media (max-width: 800px) {
-  .dashboard-shell .workspace {
-    margin-left: 0 !important;
+@media (min-width: 1200px) {
+  .dashboard-shell.sidebar-rail .app-sidebar:not(:hover):not(:has(:focus-visible)) :is(.ws-brand-text, .side-link-label, .side-link-badge, .sidebar-profile-copy, .sidebar-logout) {
+    opacity: 0; transform: translateX(-6px); pointer-events: none;
   }
-  .dashboard-shell .app-sidebar.mobile-open .ws-brand-text,
-  .dashboard-shell .app-sidebar.mobile-open .sidebar-section-title,
-  .dashboard-shell .app-sidebar.mobile-open .side-link-label,
-  .dashboard-shell .app-sidebar.mobile-open .sidebar-profile-copy,
-  .dashboard-shell .app-sidebar.mobile-open .sidebar-logout {
-    opacity: 1;
-    transform: translateX(0);
-    pointer-events: auto;
+  .dashboard-shell.sidebar-rail .app-sidebar:not(:hover):not(:has(:focus-visible)) .sidebar-section-title { opacity: 0; }
+  .dashboard-shell.sidebar-rail .app-sidebar:is(:hover, :has(:focus-visible)) {
+    width: var(--sidebar-width);
+    box-shadow: 18px 0 48px rgba(17, 19, 23, .09);
   }
+
+  /* Escritorio: menú fijo con etiquetas, salvo que el usuario lo pliegue. */
+  .dashboard-shell:not(.sidebar-rail) .app-sidebar { width: var(--sidebar-width); }
+  .dashboard-shell:not(.sidebar-rail) .workspace { margin-left: var(--sidebar-width); }
 }
 
-/* El menú tiene altura real y el listado se desplaza si no cabe. */
-.dashboard-shell .app-sidebar {
-  height: 100vh;
-  height: 100dvh;
-  box-sizing: border-box;
-}
-.dashboard-shell .side-nav {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
-  overscroll-behavior: contain;
-}
-.dashboard-shell .sidebar-spacer { flex: 0 0 10px; }
-.dashboard-shell .sidebar-profile { flex: 0 0 auto; }
-.dashboard-shell .sidebar-backdrop { display: none; }
+/* ---------- Elementos exclusivos de cada tamaño ---------- */
+.dashboard-shell .sidebar-backdrop,
 .dashboard-shell .sidebar-close,
-.dashboard-shell .mobile-menu { display: none; }
+.dashboard-shell .mobile-tabbar,
+.dashboard-shell .mobile-brand { display: none; }
 .dashboard-shell .sidebar-close { margin-left: auto; }
 
-/* Los elementos mantienen el color suave y oscurecen con hover.
-   El activo conserva su contraste blanco sobre negro. */
-.dashboard-shell .side-link:hover:not(.active),
-.dashboard-shell .side-link:focus-visible:not(.active) {
-  background: var(--ws-pill);
-  color: var(--ws-ink);
+@media (max-width: 1199px) {
+  /* En tablet el riel no se fija: el botón de plegado no aplica. */
+  .dashboard-shell .sidebar-toggle { display: none; }
 }
-.dashboard-shell .side-link.active:hover { color: #fff; }
 
-/* Móvil y táctiles: menú superpuesto, sin hover que altere su ancho. */
+/* ============================================================
+   CELULAR: panel deslizable + barra inferior
+   ============================================================ */
 @media (max-width: 800px) {
   .dashboard-shell .workspace,
-  .dashboard-shell.sidebar-is-collapsed .workspace {
+  .dashboard-shell.sidebar-rail .workspace {
     margin-left: 0;
     width: 100%;
   }
 
   .dashboard-shell .app-sidebar,
-  .dashboard-shell .app-sidebar.collapsed,
   .dashboard-shell .app-sidebar:hover {
-    width: min(308px, calc(100vw - 24px));
+    width: min(310px, calc(100vw - 28px));
     max-width: 100vw;
-    height: 100vh;
-    height: 100dvh;
     transform: translate3d(calc(-100% - 16px), 0, 0);
     visibility: hidden;
     pointer-events: none;
     z-index: 161;
-    padding: 20px 14px max(16px, env(safe-area-inset-bottom));
+    padding: 18px 12px max(14px, env(safe-area-inset-bottom));
+    border-radius: 0 24px 24px 0;
     box-shadow: none;
-    transition: transform 0.28s cubic-bezier(.2,.8,.2,1), visibility 0s linear .28s;
-    overflow: hidden;
+    transition: transform .28s cubic-bezier(.2,.8,.2,1), visibility 0s linear .28s;
   }
 
-  .dashboard-shell .app-sidebar.mobile-open,
-  .dashboard-shell .app-sidebar.collapsed.mobile-open {
+  .dashboard-shell .app-sidebar.mobile-open {
     transform: translate3d(0, 0, 0);
     visibility: visible;
     pointer-events: auto;
-    box-shadow: 14px 0 40px rgba(17, 19, 23, .16);
+    box-shadow: 18px 0 48px rgba(17, 19, 23, .18);
     transition: transform .28s cubic-bezier(.2,.8,.2,1), visibility 0s;
   }
 
   .dashboard-shell .app-sidebar .ws-brand-text,
   .dashboard-shell .app-sidebar .sidebar-section-title,
   .dashboard-shell .app-sidebar .side-link-label,
+  .dashboard-shell .app-sidebar .side-link-badge,
   .dashboard-shell .app-sidebar .sidebar-profile-copy,
   .dashboard-shell .app-sidebar .sidebar-logout {
     opacity: 1;
@@ -355,20 +304,16 @@
     pointer-events: auto;
   }
 
-  .dashboard-shell .sidebar-heading {
-    justify-content: space-between;
-    padding-inline: 4px;
-  }
-  .dashboard-shell .sidebar-close,
-  .dashboard-shell .mobile-menu { display: inline-flex; }
-  .dashboard-shell .sidebar-close { flex: 0 0 36px; }
+  .dashboard-shell .side-link { height: 46px; min-height: 46px; }
+  .dashboard-shell .sidebar-close { display: inline-flex; flex: 0 0 38px; min-height: 38px; }
 
   .dashboard-shell .sidebar-backdrop {
     display: block;
     position: fixed;
     inset: 0;
     z-index: 160;
-    background: rgba(12, 16, 36, .50);
+    background: rgba(12, 16, 24, .46);
+    backdrop-filter: blur(2px);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -380,11 +325,80 @@
     pointer-events: auto;
     transition: opacity .25s ease, visibility 0s;
   }
+
+  .dashboard-shell .mobile-brand { display: inline-flex; }
+  .dashboard-shell .mobile-brand .ws-brand-mark { width: 36px; height: 36px; border-radius: 11px; font-size: 18px; }
+
+  /* Barra inferior */
+  .dashboard-shell .mobile-tabbar {
+    position: fixed;
+    z-index: 120;
+    left: 10px;
+    right: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    height: 66px;
+    padding: 0 6px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    background: rgba(255, 255, 255, .94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--ws-line);
+    border-radius: 22px;
+    box-shadow: 0 14px 36px rgba(17, 19, 23, .12);
+  }
+
+  .dashboard-shell .tab-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 54px;
+    border: 0;
+    background: transparent;
+    border-radius: 15px;
+    color: #7a808c;
+    font: 700 10.5px/1 "Manrope", sans-serif;
+    padding: 0;
+    transition: color .18s ease, background .18s ease;
+  }
+  .dashboard-shell .tab-link svg { width: 22px; height: 22px; }
+  .dashboard-shell .tab-link.active { color: var(--ws-ink); }
+  .dashboard-shell .tab-link.active::after {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--ws-blue);
+    margin-top: -1px;
+  }
+  .dashboard-shell .tab-link.active span { display: none; }
+
+  .dashboard-shell .tab-create i {
+    width: 50px;
+    height: 50px;
+    margin-top: -26px;
+    border-radius: 17px;
+    display: grid;
+    place-items: center;
+    background: var(--ws-ink);
+    color: #fff;
+    box-shadow: 0 10px 22px rgba(17, 19, 23, .28), 0 0 0 5px var(--ws-bg);
+  }
+  .dashboard-shell .tab-create.active i { background: var(--ws-blue); }
+  .dashboard-shell .tab-create.active span { display: block; color: var(--ws-ink); }
+  .dashboard-shell .tab-create.active::after { display: none; }
+
+  /* El contenido deja espacio para la barra inferior. */
+  .dashboard-shell .workspace-body { padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important; }
 }
 
 body.sidebar-mobile-open { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   .dashboard-shell .app-sidebar,
+  .dashboard-shell .workspace,
   .dashboard-shell .sidebar-backdrop { transition-duration: .01ms; }
 }

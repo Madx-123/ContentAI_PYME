@@ -36,20 +36,37 @@ final class GeneracionService
 
         $context = $contextService->buildFullContext($companyId, $request);
         $prompt = $contextService->buildStructuredPrompt($context, $request);
-        $generated = $aiService->generateContent($companyId, $prompt, $context, $request);
+        $repository = new GeneracionRepository();
+        $provider = $aiService->resolveProvider($companyId);
+        $started = hrtime(true);
+        try {
+            $generated = $aiService->generateContent($companyId, $prompt, $context, $request, $provider);
+        } catch (\App\Core\Http\HttpException $error) {
+            // El intento fallido queda registrado para diagnosticar la conexión con la IA.
+            $repository->save($companyId, Authorization::userId(), $request, $context, $prompt, $provider, '', [
+                'estado' => 'error',
+                'duracion_ms' => (int) ((hrtime(true) - $started) / 1_000_000),
+                'error_mensaje' => $error->getMessage(),
+            ]);
+            throw $error;
+        }
 
-        /** @var ProviderInterface $provider */
-        $provider = $generated['provider'];
         $text = $generated['text'];
+        $usage = $provider->usage();
 
-        $id = (new GeneracionRepository())->save(
+        $id = $repository->save(
             $companyId,
             Authorization::userId(),
             $request,
             $context,
             $prompt,
             $provider,
-            $text
+            $text,
+            [
+                'tokens_entrada' => $usage['input'] ?? null,
+                'tokens_salida' => $usage['output'] ?? null,
+                'duracion_ms' => (int) ((hrtime(true) - $started) / 1_000_000),
+            ]
         );
 
         return [

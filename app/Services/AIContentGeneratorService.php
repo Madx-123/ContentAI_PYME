@@ -53,9 +53,9 @@ final class AIContentGeneratorService
     }
 
     /** Genera texto comercial + sugerencia/prompt de imagen comercial coherente con el negocio. */
-    public function generateContent(int $companyId, string $prompt, array $context, array $request): array
+    public function generateContent(int $companyId, string $prompt, array $context, array $request, ?ProviderInterface $provider = null): array
     {
-        $provider = $this->resolveProvider($companyId);
+        $provider ??= $this->resolveProvider($companyId);
         $text = $provider->generate($prompt, $context, $request);
         $visual = $this->buildVisualSuggestion($context, $request);
 

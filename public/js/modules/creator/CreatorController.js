@@ -66,9 +66,29 @@ export default class CreatorController {
       this.bind();
       this.switchTool('text');
       this.refreshTargetSelect();
+      this.applyPrefill();
       this.renderAll();
     } catch (error) {
       notify('No se pudo iniciar el Estudio IA: ' + error.message, 'error');
+    }
+  }
+
+  /** Recibe una sola vez el tema y canal enviados desde el Inicio. */
+  applyPrefill() {
+    let prefill = null;
+    try {
+      prefill = JSON.parse(sessionStorage.getItem('contentai.studio.prefill') || 'null');
+      sessionStorage.removeItem('contentai.studio.prefill');
+    } catch { prefill = null; }
+    if (!prefill) return;
+    if (prefill.channel) {
+      this.container.querySelector(`#channel-picker [data-channel="${CSS.escape(prefill.channel)}"]`)?.click();
+    }
+    const topic = this.$('#input-topic');
+    if (topic && typeof prefill.topic === 'string' && prefill.topic.trim()) {
+      topic.value = prefill.topic.slice(0, 500);
+      topic.dispatchEvent(new Event('input', { bubbles: true }));
+      topic.focus();
     }
   }
 

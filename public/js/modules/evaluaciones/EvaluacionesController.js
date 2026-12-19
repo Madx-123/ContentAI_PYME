@@ -30,11 +30,17 @@ export default class EvaluacionesController {
         }).join('')}</tbody></table></div>`
         : '<p class="ca-empty">Registra métricas para comparar las campañas.</p>';
       const list = this.container.querySelector('#evaluation-list');
-      list.innerHTML = data.items?.length ? data.items.map(row => `<div class="ca-item">
-          <strong>${h(row.contenido)} <small>v${Number(row.numero_version)}</small></strong>
-          <p>${h(row.canal)} · ${h(row.campania || 'Sin campaña')}</p>
-          <p>${Number(row.impresiones).toLocaleString('es-PE')} impresiones · ${Number(row.clics).toLocaleString('es-PE')} clics · ${Number(row.conversiones).toLocaleString('es-PE')} conversiones</p>
-          ${row.observaciones ? `<p>${h(row.observaciones)}</p>` : ''}
+      const n = value => Number(value || 0).toLocaleString('es-PE');
+      list.innerHTML = data.items?.length ? data.items.map(row => `<div class="ca-item ev-item">
+          <div class="ca-item-top"><strong>${h(row.contenido || 'Contenido')}</strong><span class="ca-tag">v${Number(row.numero_version)}</span></div>
+          <p class="ev-meta">${h(row.canal)} · ${h(row.campania || 'Sin campaña')}</p>
+          <div class="ev-stats">
+            <span><b>${n(row.impresiones)}</b>Impresiones</span>
+            <span><b>${n(row.interacciones)}</b>Interacciones</span>
+            <span><b>${n(row.clics)}</b>Clics</span>
+            <span><b>${n(row.conversiones)}</b>Conversiones</span>
+          </div>
+          ${row.observaciones ? `<p class="ev-note">${h(row.observaciones)}</p>` : ''}
         </div>`).join('') : '<p class="ca-empty">No se han registrado mediciones todavía.</p>';
     } catch (error) { notify(error.message, 'error'); }
   }

@@ -3,11 +3,11 @@
     <div>
       <span class="adm-eyebrow"><i></i> ADMINISTRACIÓN · PERFIL DIGITAL PYME</span>
       <h1>Negocio y Contexto Estratégico IA</h1>
-      <p>Centraliza los 6 pilares comerciales de tu empresa. Cada dato registrado aquí alimenta dinámicamente a <code>ContextBuilderService</code> al generar contenidos.</p>
+      <p>Centraliza los 6 pilares comerciales de tu empresa. Cada dato registrado aquí se usa automáticamente cuando la IA genera tus contenidos.</p>
     </div>
     <div class="adm-header-actions">
       <button type="button" class="adm-btn adm-btn-secondary" id="btn-inspect-context">
-        <span>{ } Inspeccionar Payload IA</span>
+        <span>Ver contexto que usa la IA</span>
       </button>
       <a href="#/crear" class="adm-btn adm-btn-primary">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3 1.9 5.8L20 10.7l-6.1 1.9L12 18.4l-1.9-5.8L4 10.7l6.1-1.9Z"/></svg>
@@ -425,9 +425,9 @@
     <div class="adm-modal wide" role="dialog" aria-modal="true">
       <div class="adm-modal-head">
         <div>
-          <span class="adm-eyebrow">ARQUITECTURA LIMPIA · CONTEXTBUILDERSERVICE</span>
-          <h3>Contexto Estructurado en Tiempo Real</h3>
-          <p>Este es el objeto dinámico construido desde MySQL que se inyecta al modelo de lenguaje.</p>
+          <span class="adm-eyebrow">CONTEXTO DE GENERACIÓN</span>
+          <h3>Información que recibe la IA</h3>
+          <p>Estos son los datos de tu negocio que se envían al motor de IA en cada generación.</p>
         </div>
         <button type="button" class="adm-kebab-btn" data-close-modal="modal-context-json">✕</button>
       </div>

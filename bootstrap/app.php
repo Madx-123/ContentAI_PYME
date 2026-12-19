@@ -30,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     404 => 'Ruta no encontrada.',
                     405 => 'Método no permitido.',
                     419 => 'Sesión expirada. Vuelve a intentar la operación.',
+                    429 => 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.',
                     default => 'La solicitud no pudo procesarse.',
                 };
                 return JsonResponse::send(['status' => 'error', 'message' => $message], $status)

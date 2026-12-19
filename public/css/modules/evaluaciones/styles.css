@@ -1,41 +1,69 @@
 /* EVALUACIONES | estilos exclusivos de esta vista. */
 
-
-/* evaluaciones.css */
-/* Formularios y paneles comerciales */
-
-.ca-evaluation-comparison {
-  margin-bottom: 22px;
-}
+.ca-evaluation-comparison { margin-bottom: 20px; }
+.ca-evaluation-comparison h2 { margin-bottom: 6px; }
 
 .ca-eval-explanation {
-  font-size: 12px;
-  color: #6d7582;
+  font-size: 12.5px;
+  color: var(--ws-muted, #6b7180);
   line-height: 1.6;
+  margin: 0 0 14px;
 }
 
 .ca-comparison-wrap {
   overflow-x: auto;
+  border: 1px solid var(--ws-line, #e7e7e3);
+  border-radius: 14px;
 }
 
 .ca-comparison {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
-  font-size: 12px;
+  font-size: 13px;
 }
 
-.ca-comparison th,.ca-comparison td {
-  padding: 12px 10px;
-  border-bottom: 1px solid #e7eaf0;
+.ca-comparison th,
+.ca-comparison td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--ws-line, #e7e7e3);
   white-space: nowrap;
 }
+.ca-comparison tbody tr:last-child td { border-bottom: 0; }
+.ca-comparison tbody tr:hover td { background: #fafaf8; }
 
 .ca-comparison th {
-  color: #787e88;
-  font-weight: 800;
+  background: var(--ws-pill, #f1f1ee);
+  color: var(--ws-muted, #6b7180);
+  font: 800 10px/1 "Manrope", sans-serif;
+  letter-spacing: .1em;
+  text-transform: uppercase;
 }
 
-.ca-comparison td:first-child {
-  font-weight: 700;
+.ca-comparison td:first-child { font-weight: 700; color: var(--ws-ink, #111317); }
+
+/* Historial */
+.ev-item .ev-meta { margin: 4px 0 12px; font-size: 12px; }
+
+.ev-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.ev-stats span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--ws-pill, #f1f1ee);
+  font-size: 10.5px;
+  color: var(--ws-muted, #6b7180);
+  min-width: 0;
+}
+.ev-stats b { font: 800 15px/1 "Manrope", sans-serif; color: var(--ws-ink, #111317); }
+.ev-item .ev-note { margin-top: 12px; font-style: italic; }
+
+@media (max-width: 600px) {
+  .ev-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

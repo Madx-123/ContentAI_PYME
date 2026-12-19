@@ -11,6 +11,7 @@ final class DemoProvider implements ProviderInterface
 {
     public function name(): string { return 'demo'; }
     public function model(): string { return 'motor-contextual-pyme-v2'; }
+    public function usage(): array { return ['input' => null, 'output' => null]; }
 
     public function generate(string $prompt, array $context, array $request): string
     {

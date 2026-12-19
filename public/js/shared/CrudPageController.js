@@ -76,19 +76,29 @@ export class CrudPageController {
   render() {
     this.container.querySelector('[data-count]').textContent = String(this.items.length);
     if (!this.items.length) {
-      this.list.innerHTML = `<div class="ca-empty">Todavía no hay registros. ${this.isAdmin ? 'Completa el formulario para agregar el primero.' : ''}</div>`;
+      this.list.innerHTML = `<div class="ca-empty"><strong>Todavía no hay registros</strong><span>${this.isAdmin ? 'Completa el formulario para agregar el primero. La IA lo usará como contexto al generar.' : 'El administrador de tu empresa aún no registró información aquí.'}</span></div>`;
       return;
     }
+    const tag = value => {
+      const key = String(value).toLowerCase().replace(/[^a-z]/g, '');
+      return `<span class="ca-tag ca-tag--${key}">${h(value)}</span>`;
+    };
+    const editIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+    const archiveIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v4H3zM5 8v12h14V8M10 12h4"/></svg>';
     this.list.innerHTML = this.items.map(record => {
       const details = this.config.previewFields
         .filter(key => record[key])
-        .map(key => `<p><b>${h(this.config.fields.find(f => f.name === key)?.label || key)}:</b> ${h(record[key])}</p>`).join('');
+        .map(key => `<div><dt>${h(this.config.fields.find(f => f.name === key)?.label || key)}</dt><dd>${h(record[key])}</dd></div>`).join('');
+      const initial = h(String(record.nombre || '?').trim().charAt(0).toUpperCase());
       return `<article class="ca-item">
-        <div class="ca-item-top"><strong>${h(record.nombre)}</strong>
-        ${record.tipo ? `<span class="ca-tag">${h(record.tipo)}</span>` : ''}
-        ${record.estado ? `<span class="ca-tag">${h(record.estado)}</span>` : ''}</div>
-        ${details}
-        ${this.isAdmin ? `<div class="ca-actions"><button type="button" class="ca-btn ca-btn-ghost" data-edit="${Number(record.id)}">Editar</button><button type="button" class="ca-btn ca-btn-ghost" data-archive="${Number(record.id)}">Archivar</button></div>` : ''}
+        <div class="ca-item-head">
+          <span class="ca-item-mark" aria-hidden="true">${initial}</span>
+          <div class="ca-item-top"><strong>${h(record.nombre)}</strong>
+          ${record.tipo ? tag(record.tipo) : ''}
+          ${record.estado ? tag(record.estado) : ''}</div>
+        </div>
+        ${details ? `<dl class="ca-item-details">${details}</dl>` : ''}
+        ${this.isAdmin ? `<div class="ca-actions"><button type="button" class="ca-btn ca-btn-ghost ca-btn-sm" data-edit="${Number(record.id)}">${editIcon}Editar</button><button type="button" class="ca-btn ca-btn-ghost ca-btn-sm" data-archive="${Number(record.id)}">${archiveIcon}Archivar</button></div>` : ''}
       </article>`;
     }).join('');
   }

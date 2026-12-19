@@ -4,22 +4,24 @@ namespace App\Modules\Generacion;
 
 use App\Core\Http\HttpException;
 
-/** Proveedor desacoplado para Google Gemini API (se activa al configurar GEMINI_API_KEY en .env o Configuración). */
+/** Proveedor desacoplado para Google Gemini; la conexión se configura en config/contentai.php (.env). */
 final class GeminiProvider implements ProviderInterface
 {
     private string $apiKey;
     private string $modelName;
     private float $temperature;
+    private array $usage = ['input' => null, 'output' => null];
 
     public function __construct(?string $apiKey = null, ?string $modelName = null, float $temperature = 0.7)
     {
-        $this->apiKey = $apiKey !== null && $apiKey !== '' ? $apiKey : config('contentai.gemini_api_key');
+        $this->apiKey = $apiKey !== null && $apiKey !== '' ? $apiKey : (string) config('contentai.gemini_api_key');
         $this->modelName = $modelName !== null && $modelName !== '' ? $modelName : (config('contentai.gemini_model') ?: 'gemini-2.5-flash');
         $this->temperature = $temperature;
     }
 
     public function name(): string { return 'gemini'; }
     public function model(): string { return $this->modelName; }
+    public function usage(): array { return $this->usage; }
 
     public function generate(string $prompt, array $context, array $request): string
     {
@@ -27,14 +29,12 @@ final class GeminiProvider implements ProviderInterface
             throw new HttpException('Habilita la extensión cURL de PHP para conectar con Google Gemini.', 503);
         }
         if (!$this->apiKey) {
-            throw new HttpException('Falta configurar GEMINI_API_KEY en el servidor o .env.', 503);
+            throw new HttpException('Falta configurar GEMINI_API_KEY en el archivo .env.', 503);
         }
 
-        $endpoint = sprintf(
-            'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s',
-            rawurlencode($this->modelName),
-            rawurlencode($this->apiKey)
-        );
+        // La clave viaja en cabecera para que no quede en URLs ni registros.
+        $endpoint = rtrim((string) config('contentai.gemini_url', 'https://generativelanguage.googleapis.com/v1beta/models'), '/')
+            . '/' . rawurlencode($this->modelName) . ':generateContent';
 
         $payload = json_encode([
             'systemInstruction' => [
@@ -55,11 +55,11 @@ final class GeminiProvider implements ProviderInterface
         $curl = curl_init($endpoint);
         curl_setopt_array($curl, [
             CURLOPT_POST => true,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $this->apiKey],
             CURLOPT_POSTFIELDS => $payload,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_TIMEOUT => 55,
+            CURLOPT_TIMEOUT => (int) config('contentai.timeout', 55),
         ]);
 
         $response = curl_exec($curl);
@@ -73,6 +73,10 @@ final class GeminiProvider implements ProviderInterface
         }
 
         $json = json_decode((string)$response, true);
+        $this->usage = [
+            'input' => isset($json['usageMetadata']['promptTokenCount']) ? (int) $json['usageMetadata']['promptTokenCount'] : null,
+            'output' => isset($json['usageMetadata']['candidatesTokenCount']) ? (int) $json['usageMetadata']['candidatesTokenCount'] : null,
+        ];
         $text = $json['candidates'][0]['content']['parts'][0]['text'] ?? null;
         if (!is_string($text) || !trim($text)) {
             throw new HttpException('Gemini no devolvió texto comercial utilizable.', 502);

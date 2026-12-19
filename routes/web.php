@@ -66,9 +66,12 @@ Route::get('/vistas/{module}/{template}', function (string $module, string $temp
 Route::prefix('api')->group(function () use ($routes): void {
     Route::get('/csrf-token', fn () => JsonResponse::ok(['token' => csrf_token()]));
 
+    // Límite de intentos para el acceso: 10 por minuto por IP en cada ruta.
+    $throttled = ['/login', '/registro', '/setup-perfil'];
     foreach ($routes as $path => $methods) {
         foreach ($methods as $method => $action) {
-            Route::match([$method], $path, $action);
+            $route = Route::match([$method], $path, $action);
+            if (in_array($path, $throttled, true)) $route->middleware('throttle:10,1');
         }
     }
 });

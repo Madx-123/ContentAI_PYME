@@ -1,9 +1,24 @@
--- ContentAI-PYME | Esquema para el servidor del curso
--- Importar en la base previamente asignada. No crea bases ni borra datos.
--- Si ya contiene tablas, hacer respaldo y revisar compatibilidad antes de importar.
--- Sin cuenta ni datos demo: registrar una cuenta nueva con contraseña privada.
+-- =====================================================================
+-- ContentAI-PYME · Esquema completo de base de datos (MySQL 5.7+/8 · MariaDB 10.4+)
+-- ---------------------------------------------------------------------
+-- USO
+--   XAMPP (phpMyAdmin):  crea la base `contentaipyme` (utf8mb4_unicode_ci),
+--                         selecciónala y usa Importar con este archivo.
+--   Consola local:        mysql -u root -p contentaipyme < database/contentai_pyme.sql
+--   Hosting compartido:   selecciona en phpMyAdmin la base asignada por el
+--                         hosting e importa este mismo archivo.
+--
+-- El archivo no crea ni elimina bases y no borra datos. Se puede volver a
+-- importar: las tablas usan IF NOT EXISTS y las columnas nuevas se agregan
+-- solo si faltan (actualiza instalaciones anteriores sin perder registros).
+-- No incluye cuentas: registra la primera cuenta desde la aplicación.
+--
+-- Laravel también lee las sentencias CREATE TABLE de este archivo desde la
+-- migración 2026_12_15_000000_install_contentai_schema. Mantén el formato
+-- "CREATE TABLE IF NOT EXISTS ... ;" con el punto y coma al final de línea.
+-- =====================================================================
 SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `rkhklybi_contentai_pyme`;
+SET FOREIGN_KEY_CHECKS = 1;
 
 -- =====================================================
 -- 1. USUARIOS
@@ -154,9 +169,10 @@ CREATE TABLE IF NOT EXISTS campanias (
 COLLATE=utf8mb4_unicode_ci;
 
 -- =====================================================
--- 7. GENERACIONES DE CONTENIDO
--- Registra las solicitudes de generación y sus referencias opcionales.
--- Guarda el contexto, el prompt, el proveedor, el modelo y la respuesta.
+-- 7. GENERACIONES DE CONTENIDO (registro de uso de la IA)
+-- Cada solicitud al motor de IA: contexto, prompt, proveedor, modelo,
+-- respuesta, consumo de tokens, duración y resultado. Los intentos fallidos
+-- se guardan con estado 'error' para diagnosticar la conexión con la IA.
 -- =====================================================
 
 CREATE TABLE IF NOT EXISTS generaciones (
@@ -175,10 +191,16 @@ CREATE TABLE IF NOT EXISTS generaciones (
     contexto_json LONGTEXT NULL,
     prompt LONGTEXT NOT NULL,
     respuesta LONGTEXT NOT NULL,
+    estado ENUM('completada','error') NOT NULL DEFAULT 'completada',
+    tokens_entrada INT UNSIGNED NULL,
+    tokens_salida INT UNSIGNED NULL,
+    duracion_ms INT UNSIGNED NULL,
+    error_mensaje VARCHAR(500) NULL,
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY (id),
     INDEX ix_generaciones_empresa (id_empresa),
+    INDEX ix_generaciones_empresa_fecha (id_empresa, creado_en),
 
     CONSTRAINT fk_generaciones_empresa
         FOREIGN KEY (id_empresa)
@@ -335,27 +357,10 @@ CREATE TABLE IF NOT EXISTS evaluaciones (
 COLLATE=utf8mb4_unicode_ci;
 
 -- =====================================================
--- COMPATIBILIDAD CON INSTALACIONES DE LA VERSIÓN ANTERIOR
--- CREATE TABLE IF NOT EXISTS no agrega columnas a tablas existentes.
--- Si usuarios ya existía sin rol_equipo, se añade una sola vez.
--- No se modifican las contraseñas ni los roles existentes.
--- =====================================================
-SET @col_exists := (
-    SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
-    WHERE TABLE_SCHEMA = DATABASE()
-      AND TABLE_NAME = 'usuarios' AND COLUMN_NAME = 'rol_equipo'
-);
-SET @sql_col := IF(@col_exists = 0,
-    'ALTER TABLE usuarios ADD COLUMN rol_equipo VARCHAR(40) NOT NULL DEFAULT ''editor'' AFTER rol',
-    'SELECT 1');
-PREPARE stmt_col FROM @sql_col;
-EXECUTE stmt_col;
-DEALLOCATE PREPARE stmt_col;
-
--- =====================================================
 -- 11. SUSCRIPCIONES_EMPRESA
 -- Plan y límites de la cuenta; no procesa pagos reales.
 -- =====================================================
+
 CREATE TABLE IF NOT EXISTS suscripciones_empresa (
     id_empresa INT UNSIGNED NOT NULL,
     plan ENUM('basico','pro','empresarial') NOT NULL DEFAULT 'pro',
@@ -376,6 +381,7 @@ CREATE TABLE IF NOT EXISTS suscripciones_empresa (
 -- 12. FACTURAS_EMPRESA
 -- Historial interno de comprobantes de demostración.
 -- =====================================================
+
 CREATE TABLE IF NOT EXISTS facturas_empresa (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT,
     id_empresa INT UNSIGNED NOT NULL,
@@ -395,8 +401,12 @@ CREATE TABLE IF NOT EXISTS facturas_empresa (
 
 -- =====================================================
 -- 13. CONFIGURACIONES_EMPRESA
--- Preferencias de generación y proveedores; claves API opcionales.
+-- Preferencias de generación y proveedor de IA por empresa.
+-- Las claves de API del servidor van en .env (config/contentai.php);
+-- las columnas *_api_key solo se usan si el administrador las registra
+-- desde Configuración y no existe una clave en .env.
 -- =====================================================
+
 CREATE TABLE IF NOT EXISTS configuraciones_empresa (
     id_empresa INT UNSIGNED NOT NULL,
     nombre_espacio VARCHAR(180) NULL,
@@ -423,4 +433,73 @@ CREATE TABLE IF NOT EXISTS configuraciones_empresa (
     CONSTRAINT fk_config_empresa FOREIGN KEY (id_empresa) REFERENCES empresas(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-SHOW TABLES;
+-- =====================================================
+-- 14. MIGRATIONS (control de Laravel)
+-- Registra que el esquema ya está instalado para que
+-- `php artisan migrate` no intente repetirlo.
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS migrations (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    migration VARCHAR(255) NOT NULL,
+    batch INT NOT NULL,
+    PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =====================================================================
+-- ACTUALIZACIÓN DE INSTALACIONES ANTERIORES
+-- CREATE TABLE IF NOT EXISTS no agrega columnas a tablas existentes.
+-- Cada bloque agrega una columna o índice solo si falta. No modifica
+-- contraseñas, roles ni registros existentes.
+-- =====================================================================
+
+-- usuarios.rol_equipo (versión 1.1)
+SET @falta := (SELECT COUNT(*) = 0 FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'usuarios' AND COLUMN_NAME = 'rol_equipo');
+SET @sql := IF(@falta, 'ALTER TABLE usuarios ADD COLUMN rol_equipo VARCHAR(40) NOT NULL DEFAULT ''editor'' AFTER rol', 'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- generaciones.estado (registro de la integración IA)
+SET @falta := (SELECT COUNT(*) = 0 FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'generaciones' AND COLUMN_NAME = 'estado');
+SET @sql := IF(@falta, 'ALTER TABLE generaciones ADD COLUMN estado ENUM(''completada'',''error'') NOT NULL DEFAULT ''completada'' AFTER respuesta', 'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- generaciones.tokens_entrada
+SET @falta := (SELECT COUNT(*) = 0 FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'generaciones' AND COLUMN_NAME = 'tokens_entrada');
+SET @sql := IF(@falta, 'ALTER TABLE generaciones ADD COLUMN tokens_entrada INT UNSIGNED NULL AFTER estado', 'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- generaciones.tokens_salida
+SET @falta := (SELECT COUNT(*) = 0 FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'generaciones' AND COLUMN_NAME = 'tokens_salida');
+SET @sql := IF(@falta, 'ALTER TABLE generaciones ADD COLUMN tokens_salida INT UNSIGNED NULL AFTER tokens_entrada', 'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- generaciones.duracion_ms
+SET @falta := (SELECT COUNT(*) = 0 FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'generaciones' AND COLUMN_NAME = 'duracion_ms');
+SET @sql := IF(@falta, 'ALTER TABLE generaciones ADD COLUMN duracion_ms INT UNSIGNED NULL AFTER tokens_salida', 'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- generaciones.error_mensaje
+SET @falta := (SELECT COUNT(*) = 0 FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'generaciones' AND COLUMN_NAME = 'error_mensaje');
+SET @sql := IF(@falta, 'ALTER TABLE generaciones ADD COLUMN error_mensaje VARCHAR(500) NULL AFTER duracion_ms', 'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- índice de consumo mensual por empresa
+SET @falta := (SELECT COUNT(*) = 0 FROM INFORMATION_SCHEMA.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'generaciones' AND INDEX_NAME = 'ix_generaciones_empresa_fecha');
+SET @sql := IF(@falta, 'ALTER TABLE generaciones ADD INDEX ix_generaciones_empresa_fecha (id_empresa, creado_en)', 'DO 0');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- Registro de migraciones de Laravel equivalentes a este archivo
+INSERT INTO migrations (migration, batch)
+SELECT '2026_12_15_000000_install_contentai_schema', 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM migrations WHERE migration = '2026_12_15_000000_install_contentai_schema');
+
+INSERT INTO migrations (migration, batch)
+SELECT '2026_12_18_000000_add_ai_tracking_to_generaciones', 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM migrations WHERE migration = '2026_12_18_000000_add_ai_tracking_to_generaciones');

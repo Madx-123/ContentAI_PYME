@@ -1,9 +1,35 @@
 import { appRouter } from '../../app.js';
 import { ApiClient } from '../../core/ApiClient.js';
+import { safeImage } from '../../ui/media.js';
+
+const RAIL_KEY = 'contentai.sidebar.rail';
+
+/** Título y descripción breve de cada vista para la cabecera del área de trabajo. */
+const PAGES = {
+  '#/dashboard': ['Inicio', 'Resumen de tu contenido y del motor IA'],
+  '#/crear': ['Estudio IA', 'Genera textos, piezas visuales y guiones'],
+  '#/biblioteca': ['Biblioteca', 'Contenido guardado, versiones y aprobaciones'],
+  '#/evaluaciones': ['Resultados', 'Métricas registradas de tus publicaciones'],
+  '#/perfil': ['Perfil empresarial', 'Datos del negocio que usa la IA'],
+  '#/catalogo': ['Catálogo', 'Productos y servicios que promocionas'],
+  '#/publicos': ['Público objetivo', 'Segmentos a los que te diriges'],
+  '#/marca': ['Identidad de marca', 'Tono, valores y reglas de comunicación'],
+  '#/campanias': ['Campañas', 'Objetivos comerciales y vigencias'],
+  '#/equipo': ['Mi equipo', 'Miembros, roles y accesos'],
+  '#/admin-negocio': ['Contexto IA', 'Los 6 pilares que alimentan la generación'],
+  '#/admin-configuracion': ['Configuración', 'Preferencias del espacio y proveedor de IA'],
+  '#/admin-facturacion': ['Plan y facturación', 'Suscripción, consumo y comprobantes']
+};
+
+const initials = (text, fallback) => {
+  const parts = String(text || '').trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] || fallback) + (parts[1]?.[0] || '')).toUpperCase();
+};
 
 export default class LayoutController {
   constructor(container) {
     this.container = container;
+    this.shell = container.querySelector('.dashboard-shell');
     this.bindEvents();
     this.loadUserData();
     this.highlightActiveLink();
@@ -16,39 +42,62 @@ export default class LayoutController {
 
   highlightActiveLink() {
     const currentHash = window.location.hash || '#/dashboard';
-    const titles = {
-      '#/dashboard':'Centro de control', '#/crear':'Estudio IA', '#/biblioteca':'Biblioteca',
-      '#/perfil':'Perfil empresarial', '#/catalogo':'Productos y servicios',
-      '#/publicos':'Público objetivo', '#/marca':'Identidad de marca',
-      '#/campanias':'Campañas comerciales', '#/evaluaciones':'Evaluaciones', '#/equipo':'Mi equipo',
-      '#/admin-negocio':'Negocio', '#/admin-configuracion':'Configuración', '#/admin-facturacion':'Facturación'
-    };
-    const breadcrumb = this.container.querySelector('.breadcrumb strong');
-    if (breadcrumb) breadcrumb.textContent = titles[currentHash] || 'ContentAI-PYME';
-    this.container.querySelectorAll('.side-link').forEach(link => {
-      link.classList.toggle('active', link.getAttribute('href') === currentHash);
+    const [title, subtitle] = PAGES[currentHash] || ['ContentAI-PYME', ''];
+    const titleNode = this.container.querySelector('#layout-page-title');
+    const subtitleNode = this.container.querySelector('#layout-page-subtitle');
+    if (titleNode) titleNode.textContent = title;
+    if (subtitleNode) subtitleNode.textContent = subtitle;
+    document.title = `${title} · ContentAI PYMES`;
+    this.shell?.classList.toggle('is-studio', currentHash === '#/crear');
+    this.container.querySelectorAll('.side-link, .tab-link[href]').forEach(link => {
+      const active = link.getAttribute('href') === currentHash;
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
     });
   }
 
   async loadUserData() {
     try {
       const session = await ApiClient.request('/session', 'GET');
-      
+
       if (session.user) {
-        this.container.querySelector('#layout-user-name').textContent = session.user.name.split(' ')[0];
-        
+        const name = session.user.name || 'Usuario';
+        this.container.querySelector('#layout-user-name').textContent = name.split(' ')[0];
+        this.container.querySelector('#layout-user-role').textContent = session.user.rol === 'empleado' ? 'Miembro del equipo' : 'Administrador';
+        const avatarNode = this.container.querySelector('#layout-user-initials');
+        const avatar = safeImage(session.user.avatar || '');
+        if (avatar) {
+          avatarNode.textContent = '';
+          const img = document.createElement('img');
+          img.src = avatar; img.alt = '';
+          avatarNode.append(img);
+        } else {
+          avatarNode.textContent = initials(name, 'U');
+        }
+
         // El servidor verifica permisos en cada operación; el menú solo refleja el rol.
         if (session.user.rol === 'empleado') {
           this.container.querySelectorAll('#app-sidebar .admin-only').forEach(el => el.remove());
         }
       }
-      
+
       const empRes = await ApiClient.request('/empresa', 'GET');
       if (empRes.company) {
         this.container.querySelector('#layout-company-name').textContent = empRes.company.name;
+        const companyNode = this.container.querySelector('#layout-company-initials');
+        const logo = safeImage(empRes.company.logo || '');
+        if (logo) {
+          companyNode.textContent = '';
+          const img = document.createElement('img');
+          img.src = logo; img.alt = '';
+          companyNode.append(img);
+        } else {
+          companyNode.textContent = initials(empRes.company.name, 'E');
+        }
       }
     } catch (e) {
-      console.error("Error cargando datos del layout", e);
+      console.error('Error cargando datos del layout', e);
     }
   }
 
@@ -57,6 +106,17 @@ export default class LayoutController {
     document.removeEventListener('keydown', this.onSidebarKeydown);
     this.mobileMedia?.removeEventListener('change', this.onMobileBreakpoint);
     document.body.classList.remove('sidebar-mobile-open');
+  }
+
+  applyRailPreference(rail) {
+    this.shell?.classList.toggle('sidebar-rail', rail);
+    const toggle = this.container.querySelector('#btn-sidebar-toggle');
+    if (toggle) {
+      const label = rail ? 'Expandir menú lateral' : 'Plegar menú lateral';
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+      toggle.setAttribute('aria-pressed', String(rail));
+    }
   }
 
   bindEvents() {
@@ -114,6 +174,16 @@ export default class LayoutController {
     this.mobileMedia.addEventListener('change', this.onMobileBreakpoint);
     this.closeSidebar();
 
+    // Menú lateral plegable en escritorio; la preferencia vive en el navegador.
+    let rail = false;
+    try { rail = localStorage.getItem(RAIL_KEY) === '1'; } catch { rail = false; }
+    this.applyRailPreference(rail);
+    this.container.querySelector('#btn-sidebar-toggle')?.addEventListener('click', () => {
+      rail = !this.shell.classList.contains('sidebar-rail');
+      this.applyRailPreference(rail);
+      try { localStorage.setItem(RAIL_KEY, rail ? '1' : '0'); } catch { /* almacenamiento no disponible */ }
+    });
+
     // Navegar al perfil
     this.container.querySelector('#btn-header-profile')?.addEventListener('click', () => {
       appRouter.navigate('/perfil');
@@ -126,7 +196,7 @@ export default class LayoutController {
           await ApiClient.request('/logout', 'POST');
           appRouter.navigate('/login');
         } catch (error) {
-          alert("Error cerrando sesión");
+          alert('Error cerrando sesión');
         }
       }
     });

@@ -33,7 +33,7 @@ final class UserRepository
     {
         $q = $this->pdo->prepare('UPDATE usuarios SET nombre = ?, password_hash = ?, forzar_cambio_pass = 0 WHERE id_usuario = ? AND forzar_cambio_pass = 1');
         $q->execute([$name, password_hash($password, PASSWORD_DEFAULT), $id]);
-        if ($q->rowCount() < 1) throw new \RuntimeException('Este acceso ya fue configurado.');
+        if ($q->rowCount() < 1) throw new \App\Core\Http\HttpException('Este acceso ya fue configurado. Inicia sesión con tu nueva contraseña.', 409);
     }
 
     public function setAvatar(int $id, string $path): void

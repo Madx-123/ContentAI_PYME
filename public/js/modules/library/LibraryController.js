@@ -205,7 +205,7 @@ export default class LibraryController {
             <h3 class="ws-lib-title" data-open-idx="${idx}">${h(p.topic || 'Publicación comercial')}</h3>
             ${p.objective ? `<span class="ws-lib-objective">${h(p.objective)}</span>` : ''}
 
-            <p class="ws-lib-excerpt">${h(String(p.text || ''))}</p>
+            <p class="ws-lib-excerpt">${h(String(p.text || '').replace(/\*\*|__|^#+\s*/gm, ''))}</p>
             ${promptBadge}
 
             <footer class="ws-lib-card-foot">

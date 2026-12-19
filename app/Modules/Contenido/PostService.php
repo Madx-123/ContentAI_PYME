@@ -50,7 +50,7 @@ final class PostService
             'channel'=>$channel,'text'=>$text,'status'=>$state,'format'=>$format,
             'objective'=>substr(trim((string)($data['objective'] ?? '')),0,150),
             'topic'=>substr(trim((string)($data['topic'] ?? '')),0,500),
-            'image'=>trim((string)($data['image'] ?? '')),
+            'image'=>self::validImage(trim((string)($data['image'] ?? ''))),
             'imagePrompt'=>substr(trim((string)($data['imagePrompt'] ?? '')),0,5000),...$ids
         ]);
     }
@@ -58,6 +58,7 @@ final class PostService
     public function edit(int $id, string $text, ?string $image = null, ?string $imagePrompt = null): int
     {
         if (!$text || strlen($text) > 50000) JsonResponse::fail('Ingresa un contenido válido (máximo 50 000 caracteres).',422);
+        if ($image !== null) $image = self::validImage(trim($image));
         return $this->repo->edit(CompanyScope::require(), Authorization::userId(), $id, $text, $image, $imagePrompt);
     }
 
@@ -67,4 +68,16 @@ final class PostService
         if (!$this->repo->state(CompanyScope::require(),$id,$state)) JsonResponse::fail('Contenido no encontrado.',404);
     }
     public function versions(int $id): array { return $this->repo->versions(CompanyScope::require(),$id); }
+
+    /** Acepta solo imágenes subidas al servidor, URLs http(s) o data:image (mismo criterio que safeImage del cliente). */
+    private static function validImage(string $image): string
+    {
+        if ($image === '') return '';
+        if (strlen($image) > 1000000) JsonResponse::fail('La imagen es demasiado grande.', 422);
+        $allowed = str_starts_with($image, './assets/uploads/')
+            || preg_match('#^https?://#i', $image) === 1
+            || preg_match('#^data:image/(png|jpe?g|webp|gif|svg\+xml)[;,]#i', $image) === 1;
+        if (!$allowed) JsonResponse::fail('Formato de imagen no válido.', 422);
+        return $image;
+    }
 }
