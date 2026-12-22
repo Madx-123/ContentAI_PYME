@@ -873,13 +873,13 @@ export default class AdminController {
     // Estado de las API Keys
     const oaiBadge = this.container.querySelector('#status-openai-key');
     if (oaiBadge) {
-      oaiBadge.textContent = s.hasOpenaiKey ? `Activa (${s.openaiKeyMask})` : 'Sin clave configurada';
+      oaiBadge.textContent = s.hasOpenaiKey ? `Clave guardada (${s.openaiKeyMask})` : 'Sin clave configurada';
       oaiBadge.className = `adm-badge ${s.hasOpenaiKey ? 'adm-badge-active' : 'adm-badge-muted'}`;
     }
 
     const gemBadge = this.container.querySelector('#status-gemini-key');
     if (gemBadge) {
-      gemBadge.textContent = s.hasGeminiKey ? `Activa (${s.geminiKeyMask})` : 'Sin clave configurada';
+      gemBadge.textContent = s.hasGeminiKey ? `Clave guardada (${s.geminiKeyMask})` : 'Sin clave configurada';
       gemBadge.className = `adm-badge ${s.hasGeminiKey ? 'adm-badge-active' : 'adm-badge-muted'}`;
     }
 
@@ -888,9 +888,9 @@ export default class AdminController {
       if (s.aiProvider === 'demo' || (!s.hasOpenaiKey && !s.hasGeminiKey)) {
         activeBadge.textContent = 'Simulador Contextual DB Activo';
       } else if (s.hasOpenaiKey && s.aiProvider !== 'gemini') {
-        activeBadge.textContent = 'OpenAI Conectado';
+        activeBadge.textContent = 'OpenAI configurado';
       } else if (s.hasGeminiKey) {
-        activeBadge.textContent = 'Google Gemini Conectado';
+        activeBadge.textContent = 'Google Gemini configurado';
       }
     }
   }

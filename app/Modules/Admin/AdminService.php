@@ -270,7 +270,7 @@ final class AdminService
                 'forcePasswordChange' => (int)($settings['forzar_cambio_clave'] ?? 1) === 1,
                 'aiProvider' => $settings['proveedor_ia'] ?? 'auto',
                 'openaiModel' => $settings['modelo_openai'] ?? 'gpt-4.1-mini',
-                'geminiModel' => $settings['modelo_gemini'] ?? 'gemini-2.5-flash',
+                'geminiModel' => config('contentai.gemini_model') ?: ($settings['modelo_gemini'] ?? 'gemini-2.5-flash'),
                 'temperature' => (float)($settings['temperatura'] ?? 0.70),
                 'hasOpenaiKey' => $envOpenAi || $dbOpenAi,
                 'openaiKeySource' => $envOpenAi ? '.env' : ($dbOpenAi ? 'servidor' : 'ninguna'),

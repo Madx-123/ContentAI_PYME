@@ -211,7 +211,6 @@ export default class CreatorController {
       this.headline = res.visualHeadline || this.company.name;
       this.image = this.$('#include-visual').checked ? this.makeVisual() : '';
       this.$('#image-prompt-text').textContent = this.imagePrompt || 'Arte comercial generado.';
-      this.showSummary(res.contextSummary);
       this.renderChips(res.contextSummary);
       this.renderAll();
       this.switchTool('edit', true);
@@ -232,14 +231,6 @@ export default class CreatorController {
     return buildVisualDataUri(this.headline || this.company.name, style, this.company);
   }
 
-  showSummary(s) {
-    const box = this.$('#ctx-summary');
-    if (!s) { box.hidden = true; return; }
-    box.hidden = false;
-    box.innerHTML = `<b>Contexto aplicado por ContextBuilderService:</b> ${h(s.empresa)} · ${h(s.tono)}`
-      + (s.item ? ` · ${h(s.item.nombre)}` : '') + ` · Público: ${h(s.publico)}` + (s.campania ? ` · Campaña: ${h(s.campania)}` : '');
-  }
-
   updateCounters() {
     const topic = this.$('#input-topic').value;
     const text = this.$('#input-text').value;
@@ -249,17 +240,13 @@ export default class CreatorController {
   }
 
   updatePreview() {
-    this.$('#preview-format-label').textContent = FORMAT_LABELS[this.format];
-    this.$('#preview-active-channel').textContent = this.channel;
     const live = this.$('#live-preview');
     const short = this.tool === 'short';
     const imageOnly = this.tool === 'image';
     live.hidden = short;
     live.classList.toggle('st-no-image', !this.image);
     this.$('#short-preview').hidden = !short;
-    this.$('#preview-meta').hidden = short || imageOnly;
     this.$('.st-state-box').hidden = short;
-    this.$('#ctx-summary').classList.toggle('st-context-suppressed', short || imageOnly);
     this.$('#preview-note').textContent = short ? 'Video vertical local · sin audio · exportación WebM.' : imageOnly ? 'Pieza gráfica de plantilla local o fotografía cargada.' : 'Simulación visual; no representa una publicación real en redes sociales.';
     if (short) { this.shortStudio?.draw(0); return; }
     if (imageOnly) {

@@ -69,7 +69,14 @@ final class GeminiProvider implements ProviderInterface
 
         if ($response === false || $code < 200 || $code >= 300) {
             error_log('Gemini HTTP ' . $code . ': ' . substr((string)$response, 0, 800) . ' ' . $error);
-            throw new HttpException('No se pudo completar la generación con Google Gemini. Verifica tu API Key y modelo.', 502);
+            $message = match ($code) {
+                0 => 'No se pudo conectar con Gemini. Revisa la conexión a Internet y la configuración HTTPS de PHP.',
+                404 => 'El modelo de Gemini no está disponible para esta cuenta. Cambia el modelo en Configuración o en GEMINI_MODEL del archivo .env.',
+                401, 403 => 'Gemini rechazó el acceso. Revisa la clave API y los permisos del proyecto.',
+                429 => 'Gemini ha alcanzado un límite de solicitudes o cuota. Revisa la cuota del proyecto e inténtalo más tarde.',
+                default => 'No se pudo completar la generación con Google Gemini. Verifica tu API Key y modelo.',
+            };
+            throw new HttpException($message, 502);
         }
 
         $json = json_decode((string)$response, true);

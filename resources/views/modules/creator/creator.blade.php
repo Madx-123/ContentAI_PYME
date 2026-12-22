@@ -173,8 +173,6 @@
       <div class="st-card st-result">
         <div class="st-result-head"><div><span class="ws-kicker-sm">VISTA EN TIEMPO REAL</span><h2 class="st-h2">Visualización previa</h2></div>
           <div class="st-state-box"><span class="st-status st-status-none" id="post-status-badge">Sin guardar</span><span class="st-version-tag" id="post-version-tag"></span></div></div>
-        <div class="st-ctx-summary" id="ctx-summary" hidden></div>
-        <div class="st-preview-meta" id="preview-meta">Formato: <b id="preview-format-label">Publicación</b> · Canal: <b id="preview-active-channel">Facebook</b></div>
         <div class="ws-preview-stage st-preview-stage" id="live-preview"></div>
         <div class="st-preview-stage" id="short-preview" hidden><canvas id="short-canvas" width="540" height="960" aria-label="Vista previa del video vertical"></canvas></div>
         <p class="st-sub st-preview-note" id="preview-note">Simulación visual; no representa una publicación real en redes sociales.</p>

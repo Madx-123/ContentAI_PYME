@@ -248,8 +248,8 @@
       <section class="adm-card" data-cfg-panel="apikeys" hidden>
         <div class="adm-card-head">
           <div>
-            <h2>Arquitectura de IA y Configuración de API Keys</h2>
-            <p>La capa <code>AIContentGeneratorService</code> está desacoplada: hoy opera con simulación contextual realista sobre tu BD y se conectará a OpenAI o Gemini al instante cuando agregues tu API Key en <code>.env</code> o aquí.</p>
+            <h2>Configuración de inteligencia artificial</h2>
+            <p>Selecciona un proveedor y configura su clave. Una clave guardada no confirma la conexión: genera un texto en Estudio IA para comprobarla.</p>
           </div>
           <span class="adm-badge adm-badge-editor" id="cfg-ai-active-badge">Modo Contextual DB</span>
         </div>
@@ -261,7 +261,7 @@
               <option value="auto">Automático (Usa API Key si existe; si no, Motor Contextual DB)</option>
               <option value="demo">Simulador Contextual Inteligente (Sin API externa)</option>
               <option value="openai">OpenAI API (GPT-4.1)</option>
-              <option value="gemini">Google Gemini API (Gemini 2.5)</option>
+              <option value="gemini">Google Gemini API</option>
             </select>
           </div>
           <div class="adm-field">
@@ -313,9 +313,11 @@
             <div class="adm-field" style="margin-bottom:0;">
               <label for="cfg-gemini-model">Modelo Gemini</label>
               <select id="cfg-gemini-model">
-                <option value="gemini-2.5-flash">gemini-2.5-flash (Recomendado SaaS)</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+                <option value="gemini-2.5-flash">gemini-2.5-flash (Sujeto a disponibilidad)</option>
                 <option value="gemini-2.5-pro">gemini-2.5-pro (Razonamiento profundo)</option>
               </select>
+              <small>Si GEMINI_MODEL está definido en .env, ese valor tiene prioridad.</small>
             </div>
           </div>
         </div>
