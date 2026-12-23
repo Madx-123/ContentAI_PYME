@@ -194,20 +194,54 @@ final class DemoProvider implements ProviderInterface
                     . ($city !== '' ? "Visítanos o escríbenos en {$city}. " : '') . "Solicita atención personalizada hoy mismo.";
 
             case 'landing':
-                return "### [HERO DE LANDING PAGE]\n"
-                    . "**Headline:** {$topic}\n"
-                    . "**Subheadline:** Descubre cómo **{$offerName}** de **{$name}** ayuda a {$audienceName} a lograr {$benefit}.\n"
-                    . "**Botón Principal:** Quiero solicitar información ahora →\n\n"
-                    . "### [PROBLEMA → SOLUCIÓN]\n"
-                    . "Si buscas resolver *{$audienceNeed}*, necesitas una alternativa confiable en {$sector}. Nuestra propuesta integra {$features}.\n\n"
-                    . "### [BENEFICIOS CLAVE]\n"
-                    . "{$eCheck}{$benefit}\n"
-                    . "{$eCheck}{$valueProp}\n"
-                    . "{$eCheck}Atención guiada por {$values}"
-                    . $priceLine
-                    . $extraNote . "\n\n"
-                    . "### [CIERRE DE CONVERSIÓN]\n"
-                    . "Completa el formulario o escríbenos directo para recibir asesoría de **{$name}**" . ($city !== '' ? " ({$city})" : '') . ".";
+                $themes = ['modern', 'editorial', 'corporate'];
+                $landingData = [
+                    'theme' => $themes[$variant],
+                    'eyebrow' => $name . ' · ' . $sector,
+                    'headline' => mb_substr($topic, 0, 88),
+                    'subheadline' => "Descubre cómo {$offerName} de {$name} ayuda a {$audienceName} a lograr {$benefit}.",
+                    'cta' => 'Solicitar información ahora →',
+                    'ctaNote' => $city !== '' ? "Atención personalizada en {$city} y canales digitales." : 'Respuesta rápida y asesoría sin compromiso.',
+                    'problemTitle' => 'De una necesidad concreta a resultados reales',
+                    'problem' => "Si buscas resolver {$audienceNeed}, necesitas una alternativa confiable en {$sector}. Nuestra propuesta integra {$features}" . ($instructions !== '' ? ". {$instructions}" : '.'),
+                    'benefits' => [
+                        ['title' => 'Beneficio principal', 'description' => ucfirst($benefit) . '.'],
+                        ['title' => 'Propuesta diferencial', 'description' => ucfirst($valueProp) . '.'],
+                        ['title' => 'Respaldo y cercanía', 'description' => 'Atención guiada por ' . $values . ($price !== '' ? " (Referencia: {$price})." : '.')],
+                    ],
+                    'steps' => [
+                        ['step' => '1', 'title' => 'Cuéntanos qué necesitas', 'description' => "Escríbenos sobre {$offerName} y tus objetivos."],
+                        ['step' => '2', 'title' => 'Recibe tu propuesta', 'description' => "Nuestro equipo de {$name} adapta la solución para ti."],
+                        ['step' => '3', 'title' => 'Empieza con respaldo', 'description' => 'Acompañamiento cercano para asegurar tu satisfacción.'],
+                    ],
+                    'testimonials' => [
+                        ['quote' => "La atención de {$name} y la calidad de {$offerName} nos ayudaron a ahorrar tiempo y mejorar resultados.", 'author' => 'Cliente verificado', 'role' => $audienceName],
+                    ],
+                    'faq' => [
+                        ['question' => "¿Qué incluye {$offerName}?", 'answer' => "Incluye {$features}, con atención {$tone} de {$name}."],
+                        ['question' => '¿Cómo puedo solicitarlo?', 'answer' => 'Puedes escribirnos por nuestros canales activos' . ($city !== '' ? " o visitarnos en {$city}." : '.')],
+                    ],
+                    'closingTitle' => "Da el siguiente paso con {$name}",
+                    'closingText' => "Escríbenos hoy para conocer condiciones y recibir asesoría personalizada" . ($price !== '' ? " · Referencia: {$price}" : '') . '.',
+                    'imageKeywords' => trim("{$sector} {$offerName}"),
+                ];
+                return json_encode($landingData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            case 'short':
+                $styles = ['dark', 'editorial', 'Cobalt'];
+                $hooks = [
+                    "¿Buscas {$offerName} en {$name}?",
+                    "Atención {$audienceName}: mira esto",
+                    "La mejor forma de lograr {$benefit}",
+                ];
+                $shortData = [
+                    'hook' => mb_substr($hooks[$variant], 0, 95),
+                    'benefit' => mb_substr("Con {$offerName}: {$benefit}", 0, 115),
+                    'cta' => mb_substr("Escríbenos hoy y conoce más" . ($city !== '' ? " en {$city}" : ''), 0, 95),
+                    'style' => $styles[$variant],
+                    'imageKeywords' => trim("{$sector} {$offerName}"),
+                ];
+                return json_encode($shortData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
             case 'cta':
                 return "**Opciones de Llamados a la Acción (CTAs) para {$name}:**\n\n"

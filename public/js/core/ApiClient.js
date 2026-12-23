@@ -45,6 +45,8 @@ export const ApiClient = {
   getCampaigns() { return this.request('/campanias'); },
   getAudiences() { return this.request('/publicos'); },
   generate(data) { return this.request('/generar', 'POST', data); },
+  searchMedia(query, count = 6) { return this.request('/media/buscar', 'POST', { query, count }); },
+  generateImage(prompt, size = '1024x1024') { return this.request('/media/generar-imagen', 'POST', { prompt, size }); },
   getPosts() { return this.request('/posts'); },
   getVersions(id) { return this.request(`/posts/versiones?id=${encodeURIComponent(id)}`); },
   getEvaluations() { return this.request('/evaluaciones'); }

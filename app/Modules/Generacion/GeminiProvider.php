@@ -52,28 +52,47 @@ final class GeminiProvider implements ProviderInterface
             ],
         ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 
-        $curl = curl_init($endpoint);
-        curl_setopt_array($curl, [
-            CURLOPT_POST => true,
-            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $this->apiKey],
-            CURLOPT_POSTFIELDS => $payload,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_TIMEOUT => (int) config('contentai.timeout', 55),
-        ]);
+        // Un único reintento para errores temporales del servidor, dentro del
+        // presupuesto total. No repetir timeouts: podrían haber generado contenido.
+        $deadline = microtime(true) + max(1, (int) config('contentai.timeout', 55));
+        for ($attempt = 1; $attempt <= 2; $attempt++) {
+            $remainingMs = max(1, (int) (($deadline - microtime(true)) * 1000));
+            $curl = curl_init($endpoint);
+            curl_setopt_array($curl, [
+                CURLOPT_POST => true,
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'x-goog-api-key: ' . $this->apiKey],
+                CURLOPT_POSTFIELDS => $payload,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CONNECTTIMEOUT_MS => min(10000, $remainingMs),
+                CURLOPT_TIMEOUT_MS => $remainingMs,
+            ]);
 
-        $response = curl_exec($curl);
-        $code = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
-        $error = curl_error($curl);
-        curl_close($curl);
+            $response = curl_exec($curl);
+            $code = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            $errno = curl_errno($curl);
+            $duration = (float) curl_getinfo($curl, CURLINFO_TOTAL_TIME);
+            curl_close($curl);
+            if ($response !== false && $code >= 200 && $code < 300) break;
+            // No registrar cabeceras, claves, prompt ni cuerpo de respuesta.
+            error_log(sprintf('Gemini HTTP %d; curl=%d; intento=%d; duracion=%.3fs', $code, $errno, $attempt, $duration));
+            if ($attempt === 1 && $response !== false && in_array($code, [500, 502, 503, 504], true)
+                && $deadline - microtime(true) > 2) {
+                usleep(1000000);
+                continue;
+            }
+            break;
+        }
 
         if ($response === false || $code < 200 || $code >= 300) {
-            error_log('Gemini HTTP ' . $code . ': ' . substr((string)$response, 0, 800) . ' ' . $error);
+            if ($errno === CURLE_OPERATION_TIMEDOUT) {
+                throw new HttpException('Gemini superó el tiempo máximo de espera. Inténtalo nuevamente en unos momentos.', 504);
+            }
             $message = match ($code) {
                 0 => 'No se pudo conectar con Gemini. Revisa la conexión a Internet y la configuración HTTPS de PHP.',
                 404 => 'El modelo de Gemini no está disponible para esta cuenta. Cambia el modelo en Configuración o en GEMINI_MODEL del archivo .env.',
                 401, 403 => 'Gemini rechazó el acceso. Revisa la clave API y los permisos del proyecto.',
                 429 => 'Gemini ha alcanzado un límite de solicitudes o cuota. Revisa la cuota del proyecto e inténtalo más tarde.',
+                500, 502, 503, 504 => 'Gemini está temporalmente saturado o no disponible. Inténtalo nuevamente en unos momentos.',
                 default => 'No se pudo completar la generación con Google Gemini. Verifica tu API Key y modelo.',
             };
             throw new HttpException($message, 502);

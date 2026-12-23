@@ -883,6 +883,23 @@ export default class AdminController {
       gemBadge.className = `adm-badge ${s.hasGeminiKey ? 'adm-badge-active' : 'adm-badge-muted'}`;
     }
 
+    const mediaBadge = this.container.querySelector('#status-media-key');
+    if (mediaBadge) {
+      if (s.hasPexelsKey && s.hasUnsplashKey) {
+        mediaBadge.textContent = 'Pexels y Unsplash guardadas';
+        mediaBadge.className = 'adm-badge adm-badge-active';
+      } else if (s.hasPexelsKey) {
+        mediaBadge.textContent = `Pexels (${s.pexelsKeyMask})`;
+        mediaBadge.className = 'adm-badge adm-badge-active';
+      } else if (s.hasUnsplashKey) {
+        mediaBadge.textContent = `Unsplash (${s.unsplashKeyMask})`;
+        mediaBadge.className = 'adm-badge adm-badge-active';
+      } else {
+        mediaBadge.textContent = 'Sin clave configurada';
+        mediaBadge.className = 'adm-badge adm-badge-muted';
+      }
+    }
+
     const activeBadge = this.container.querySelector('#cfg-ai-active-badge');
     if (activeBadge) {
       if (s.aiProvider === 'demo' || (!s.hasOpenaiKey && !s.hasGeminiKey)) {

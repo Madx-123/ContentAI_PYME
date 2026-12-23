@@ -17,4 +17,20 @@ final class GeneracionController
         Authorization::userId();
         return JsonResponse::ok((new GeneracionService())->status());
     }
+
+    public function buscarMedia(): Response
+    {
+        $input = request()->post();
+        $query = (string)($input['query'] ?? '');
+        $count = (int)($input['count'] ?? 6);
+        return JsonResponse::ok((new MediaService())->searchPhotos($query, $count));
+    }
+
+    public function generarImagen(): Response
+    {
+        $input = request()->post();
+        $prompt = (string)($input['prompt'] ?? '');
+        $size = (string)($input['size'] ?? '1024x1024');
+        return JsonResponse::ok((new MediaService())->generateImage($prompt, $size));
+    }
 }

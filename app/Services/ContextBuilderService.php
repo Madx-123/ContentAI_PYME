@@ -191,6 +191,54 @@ final class ContextBuilderService
             . (!empty($prefs['incluir_hashtags']) ? 'Incluir hashtags relevantes; ' : 'Sin hashtags; ')
             . (!empty($prefs['incluir_cta']) ? 'Cerrar con llamada a la acción clara.' : '');
 
+        $format = strtolower(trim((string)($request['format'] ?? 'publicacion')));
+        if ($format === 'landing') {
+            $lines[] = '';
+            $lines[] = '=== FORMATO DE SALIDA OBLIGATORIO (JSON VÁLIDO) ===';
+            $lines[] = 'Responde ÚNICAMENTE con un objeto JSON válido (sin texto adicional ni bloques markdown), con esta estructura exacta en español:';
+            $lines[] = json_encode([
+                'theme' => 'modern | editorial | corporate',
+                'eyebrow' => 'Etiqueta breve sobre la marca o categoría',
+                'headline' => 'Titular principal claro y persuasivo (máx 80 caracteres)',
+                'subheadline' => 'Propuesta de valor en 1 o 2 frases',
+                'cta' => 'Texto corto del botón principal',
+                'ctaNote' => 'Frase breve de confianza debajo del botón',
+                'problemTitle' => 'Título de problema y solución',
+                'problem' => 'Explicación breve del problema que resuelve la empresa',
+                'benefits' => [
+                    ['title' => 'Beneficio 1', 'description' => 'Detalle concreto'],
+                    ['title' => 'Beneficio 2', 'description' => 'Detalle concreto'],
+                    ['title' => 'Beneficio 3', 'description' => 'Detalle concreto'],
+                ],
+                'steps' => [
+                    ['step' => '1', 'title' => 'Paso 1', 'description' => 'Cómo empezar'],
+                    ['step' => '2', 'title' => 'Paso 2', 'description' => 'Cómo trabajamos'],
+                    ['step' => '3', 'title' => 'Paso 3', 'description' => 'Resultado obtenido'],
+                ],
+                'testimonials' => [
+                    ['quote' => 'Testimonio realista de ejemplo (no inventes nombres reales de famosos)', 'author' => 'Cliente frecuente', 'role' => 'Rubro'],
+                ],
+                'faq' => [
+                    ['question' => 'Pregunta frecuente 1', 'answer' => 'Respuesta clara'],
+                    ['question' => 'Pregunta frecuente 2', 'answer' => 'Respuesta clara'],
+                ],
+                'closingTitle' => 'Titular de cierre de conversión',
+                'closingText' => 'Invitación final a contactar',
+                'imageKeywords' => '3 a 5 palabras clave en inglés o español para buscar foto comercial',
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } elseif ($format === 'short') {
+            $lines[] = '';
+            $lines[] = '=== FORMATO DE SALIDA OBLIGATORIO (JSON VÁLIDO) ===';
+            $lines[] = 'Responde ÚNICAMENTE con un objeto JSON válido (sin texto adicional ni bloques markdown) para un video vertical Reel/Short de 3 escenas:';
+            $lines[] = json_encode([
+                'hook' => 'Escena 1 (máx 90 caracteres): gancho que detenga el scroll',
+                'benefit' => 'Escena 2 (máx 115 caracteres): beneficio principal claro',
+                'cta' => 'Escena 3 (máx 90 caracteres): llamado a la acción directo',
+                'style' => 'dark | editorial | Cobalt',
+                'imageKeywords' => '3 a 5 palabras clave para buscar foto de fondo vertical',
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+
         return implode("\n", $lines);
     }
 

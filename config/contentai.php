@@ -32,12 +32,18 @@ return [
     // ---- OpenAI ---------------------------------------------------------
     'openai_api_key' => env('OPENAI_API_KEY', ''),       // PENDIENTE: credencial
     'openai_model'   => env('OPENAI_MODEL', ''),         // vacío = gpt-4.1-mini
+    'openai_image_model' => env('OPENAI_IMAGE_MODEL', 'gpt-image-1'),
     'openai_url'     => env('OPENAI_URL', 'https://api.openai.com/v1/chat/completions'),
+    'openai_images_url' => env('OPENAI_IMAGES_URL', 'https://api.openai.com/v1/images/generations'),
 
     // ---- Google Gemini --------------------------------------------------
     'gemini_api_key' => env('GEMINI_API_KEY', ''),       // PENDIENTE: credencial
     'gemini_model'   => env('GEMINI_MODEL', ''),         // vacío = gemini-2.5-flash
     'gemini_url'     => env('GEMINI_URL', 'https://generativelanguage.googleapis.com/v1beta/models'),
+
+    // ---- Bancos de fotos reales (gratis) --------------------------------
+    'pexels_api_key'   => env('PEXELS_API_KEY', ''),
+    'unsplash_api_key' => env('UNSPLASH_API_KEY', ''),
 
     // ---- Red ------------------------------------------------------------
     // Segundos máximos de espera por respuesta del proveedor.

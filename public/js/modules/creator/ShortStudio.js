@@ -1,4 +1,6 @@
-/** Video vertical local: tres escenas tipográficas, sin IA externa ni audio. */
+/** Video vertical local: tres escenas animadas, con guion IA opcional (BYOK) y fondo de imagen. */
+import { ApiClient } from '../../core/ApiClient.js';
+import { safeImage } from '../../ui/media.js';
 import { notify } from '../../ui/toast.js';
 
 const palettes = {
@@ -7,7 +9,13 @@ const palettes = {
   Cobalt: ['#1e40af','#172554','#d7e86b','#ffffff']
 };
 export class ShortStudio {
-  constructor(controller) { this.c = controller; this.frame = 0; this.recording = false; }
+  constructor(controller) {
+    this.c = controller;
+    this.frame = 0;
+    this.recording = false;
+    this.bgUrl = '';
+    this.bgImage = null;
+  }
   $(s) { return this.c.$(s); }
   bind() {
     this.$('#btn-short-build').addEventListener('click', () => this.build());
@@ -15,14 +23,74 @@ export class ShortStudio {
     this.$('#btn-short-export').addEventListener('click', () => this.export());
     ['short-hook','short-benefit','short-cta','short-style','short-duration'].forEach(id => this.$('#'+id).addEventListener('input', () => { if (!this.recording) { this.stop(); this.draw(0); } }));
   }
-  build() {
+  parseShortJson(text) {
+    const raw = String(text || '').trim();
+    const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const candidate = (fenced ? fenced[1] : raw).trim();
+    if (!candidate.startsWith('{') || !candidate.endsWith('}')) return null;
+    try {
+      const parsed = JSON.parse(candidate);
+      return parsed && (parsed.hook || parsed.benefit || parsed.cta) ? parsed : null;
+    } catch { return null; }
+  }
+  async build() {
     this.stop();
+    const btn = this.$('#btn-short-build');
     const item = this.c.selectedItem();
-    this.$('#short-hook').value = `Descubre ${item?.nombre || this.c.company.name}`.slice(0,100);
-    this.$('#short-benefit').value = String(item?.beneficios || item?.descripcion || 'Conoce nuestra propuesta comercial.').slice(0,120);
-    this.$('#short-cta').value = 'Escríbenos y conoce más'.slice(0,100);
+    const original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Generando guion…';
+    try {
+      const brief = this.c.brief ? {
+        topic: this.$('#input-topic')?.value.trim() || `Mini short promocionando ${item?.nombre || this.c.company.name}`,
+        instructions: this.$('#input-instructions')?.value.trim() || '',
+        objective: this.$('#input-objective')?.value || 'Aumentar las ventas',
+        channel: 'TikTok',
+        format: 'short',
+        catalogId: this.c.target === 'producto' || this.c.target === 'servicio' ? (this.$('#input-target-item')?.value || '') : '',
+        audienceId: this.$('#input-audience')?.value || '',
+        campaignId: this.c.target === 'campania' ? (this.$('#input-target-item')?.value || this.$('#input-campaign')?.value || '') : (this.$('#input-campaign')?.value || ''),
+        variant: this.c.variant || 0
+      } : null;
+      const res = await ApiClient.generate(brief);
+      const data = this.parseShortJson(res.text);
+      if (data) {
+        this.$('#short-hook').value = String(data.hook || `Descubre ${item?.nombre || this.c.company.name}`).slice(0, 100);
+        this.$('#short-benefit').value = String(data.benefit || item?.beneficios || 'Conoce nuestra propuesta comercial.').slice(0, 120);
+        this.$('#short-cta').value = String(data.cta || 'Escríbenos y conoce más').slice(0, 100);
+        if (data.style && palettes[data.style]) this.$('#short-style').value = data.style;
+        const queryInput = this.$('#media-search-query');
+        if (data.imageKeywords && queryInput) queryInput.value = String(data.imageKeywords).slice(0, 120);
+        this.status(`Guion creado (${res.mode === 'demo' ? 'Motor Contextual' : String(res.mode).toUpperCase()}). Puedes editar las tres escenas.`);
+      } else {
+        throw new Error('fallback');
+      }
+    } catch {
+      this.$('#short-hook').value = `Descubre ${item?.nombre || this.c.company.name}`.slice(0,100);
+      this.$('#short-benefit').value = String(item?.beneficios || item?.descripcion || 'Conoce nuestra propuesta comercial.').slice(0,120);
+      this.$('#short-cta').value = 'Escríbenos y conoce más'.slice(0,100);
+      this.status('Guion creado con plantilla local. Puedes editar las tres escenas.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = original;
+    }
     this.draw(0);
-    this.status('Guion creado. Puedes editar las tres escenas.');
+  }
+  syncBackgroundImage() {
+    const url = safeImage(this.c.image || '');
+    if (url === this.bgUrl) return;
+    this.bgUrl = url;
+    this.bgImage = null;
+    if (!url) return;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (this.bgUrl === url) {
+        this.bgImage = img;
+        if (!this.frame && !this.recording) this.draw(0);
+      }
+    };
+    img.src = url;
   }
   status(text) { const status = this.$('#short-status'); if(status) status.textContent = text; }
   duration() { return Number(this.$('#short-duration').value); }
@@ -33,11 +101,27 @@ export class ShortStudio {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    this.syncBackgroundImage();
     const duration = this.duration(), index = Math.min(2, Math.floor(seconds / (duration/3)));
     const progress = Math.min(1, Math.max(0, (seconds % (duration/3)) / .45));
     const [bg, bg2, accent, ink] = palettes[this.$('#short-style').value] || palettes.dark;
     const gradient = ctx.createLinearGradient(0,0,540,960); gradient.addColorStop(0,bg); gradient.addColorStop(1,bg2);
     ctx.fillStyle=gradient; ctx.fillRect(0,0,540,960);
+    if (this.bgImage) {
+      const ratio = Math.max(540 / this.bgImage.width, 960 / this.bgImage.height);
+      const w = this.bgImage.width * ratio;
+      const h = this.bgImage.height * ratio;
+      ctx.save();
+      ctx.globalAlpha = 0.42;
+      ctx.drawImage(this.bgImage, (540 - w) / 2, (960 - h) / 2, w, h);
+      ctx.restore();
+      const scrim = ctx.createLinearGradient(0,0,0,960);
+      scrim.addColorStop(0, 'rgba(15,23,42,0.55)');
+      scrim.addColorStop(0.5, 'rgba(15,23,42,0.45)');
+      scrim.addColorStop(1, 'rgba(15,23,42,0.72)');
+      ctx.fillStyle = scrim;
+      ctx.fillRect(0,0,540,960);
+    }
     ctx.globalAlpha=.15; ctx.fillStyle=accent; ctx.beginPath(); ctx.arc(480,100+seconds*4,180,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
     ctx.strokeStyle=accent; ctx.lineWidth=2; ctx.strokeRect(28,28,484,904);
     ctx.textAlign='center'; ctx.fillStyle=accent; ctx.font='bold 22px Arial'; ctx.fillText(String(this.c.company?.name || 'ContentAI').slice(0,45),270,115,450);
@@ -48,7 +132,7 @@ export class ShortStudio {
     for(const word of value.split(/\s+/)) { const next = line ? line+' '+word : word; if(line && ctx.measureText(next).width>440) { lines.push(line); line=word; } else line=next; }
     if(line) lines.push(line);
     if(lines.length>7) lines = [...lines.slice(0,6), lines[6]+'…'];
-    ctx.fillStyle=ink; ctx.globalAlpha=seconds===0 ? 1 : Math.max(.1,progress);
+    ctx.fillStyle=this.bgImage ? '#ffffff' : ink; ctx.globalAlpha=seconds===0 ? 1 : Math.max(.1,progress);
     lines.forEach((text,i)=>ctx.fillText(text,270,465-(lines.length-1)*26+i*52+18*(1-progress),440));
     ctx.globalAlpha=1; ctx.fillStyle=accent; ctx.font='20px Arial'; ctx.fillText('CONTENTAI · MINI SHORT',270,850);
     ctx.globalAlpha=.25;ctx.fillRect(52,885,436,6);ctx.globalAlpha=1;ctx.fillRect(52,885,436*Math.min(1,seconds/duration),6);

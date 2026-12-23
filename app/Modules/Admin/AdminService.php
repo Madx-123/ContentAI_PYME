@@ -244,6 +244,8 @@ final class AdminService
 
         $envOpenAi = config('contentai.openai_api_key') !== '';
         $envGemini = config('contentai.gemini_api_key') !== '';
+        $envPexels = config('contentai.pexels_api_key') !== '';
+        $envUnsplash = config('contentai.unsplash_api_key') !== '';
         $dbOpenAi = !empty($settings['openai_api_key']);
         $dbGemini = !empty($settings['gemini_api_key']);
 
@@ -278,6 +280,10 @@ final class AdminService
                 'hasGeminiKey' => $envGemini || $dbGemini,
                 'geminiKeySource' => $envGemini ? '.env' : ($dbGemini ? 'servidor' : 'ninguna'),
                 'geminiKeyMask' => $envGemini ? 'Configurada en .env' : self::maskKey((string)($settings['gemini_api_key'] ?? '')),
+                'hasPexelsKey' => $envPexels,
+                'pexelsKeyMask' => $envPexels ? 'Configurada en .env' : '',
+                'hasUnsplashKey' => $envUnsplash,
+                'unsplashKeyMask' => $envUnsplash ? 'Configurada en .env' : '',
             ],
         ];
     }

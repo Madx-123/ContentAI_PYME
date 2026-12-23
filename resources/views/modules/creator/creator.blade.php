@@ -9,7 +9,7 @@
     </div>
   </header>
 
-  <div class="st-split">
+  <div class="st-split" id="studio-split">
     <!-- ===== COLUMNA IZQUIERDA: CONSTRUCTOR DE CONTEXTO Y SOLICITUD ===== -->
     <section class="st-col st-left" aria-label="Constructor de contexto">
       <nav class="st-tools" id="studio-tools" aria-label="Herramientas de creación">
@@ -20,6 +20,7 @@
         <button type="button" class="active" data-tool="text" aria-label="Textos" title="Textos" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Textos</span></button>
         <button type="button" class="" data-tool="image" aria-label="Imágenes" title="Imágenes" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-5 5 6"/></svg><span>Imágenes</span></button>
         <button type="button" class="" data-tool="short" aria-label="Mini shorts" title="Mini shorts" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="m10 8 5 4-5 4z"/></svg><span>Mini shorts</span></button>
+        <button type="button" data-tool="landing" aria-label="Landing page" title="Landing page" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 6.5h.01M6 12h7M6 15h5M16 12h2v5h-2z"/></svg><span>Landing page</span></button>
         <button type="button" class="" data-tool="edit" aria-label="Editar" title="Editar" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/></svg><span>Editar</span></button>
         <button type="button" class="" data-tool="history" aria-label="Versiones" title="Versiones" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3 6.7M3 4v8h8M12 7v5l3 2"/></svg><span>Versiones</span></button>
         </div>
@@ -33,7 +34,7 @@
       <button type="button" class="platform-button" data-channel="WhatsApp"><span>WhatsApp</span></button>
       <button type="button" class="platform-button" data-channel="Email"><span>Email</span></button>
     </div>
-      <div class="st-card" data-tool-view="text image short">
+      <div class="st-card" data-tool-view="text image short landing">
         <span class="ws-kicker-sm">1 · CONTEXTO DE LA EMPRESA</span>
         <h2 class="st-h2">¿Qué quieres promocionar?</h2>
         <p class="st-sub">Los datos se leen de tu módulo Negocio (productos, servicios, público, campañas).</p>
@@ -73,13 +74,12 @@
           <button type="button" class="st-format" data-format="articulo"><b>Artículo</b><small>Blog / contenido</small></button>
           <button type="button" class="st-format" data-format="promocion"><b>Mensaje promocional</b><small>Oferta directa</small></button>
           <button type="button" class="st-format" data-format="web"><b>Texto para web</b><small>Secciones del sitio</small></button>
-          <button type="button" class="st-format" data-format="landing"><b>Landing page</b><small>Hero + conversión</small></button>
           <button type="button" class="st-format" data-format="cta"><b>Llamados a la acción</b><small>CTAs</small></button>
         </div>
       </div>
 
-      <div class="st-card" data-tool-view="text">
-        <span class="ws-kicker-sm">3 · SOLICITUD DE TEXTO</span>
+      <div class="st-card" data-tool-view="text landing">
+        <span class="ws-kicker-sm">SOLICITUD DE CONTENIDO</span>
         <div class="st-grid-2">
           <div>
             <label class="st-label" for="input-objective">Objetivo</label>
@@ -107,9 +107,27 @@
           <button type="button" id="btn-regenerate" class="ws-btn-outline-lg" disabled>Otra variante</button>
         </div>
       </div>
-      <div class="st-card" data-tool-view="image" hidden>
-        <span class="ws-kicker-sm">DISEÑO COMERCIAL</span><h2 class="st-h2">Crear pieza gráfica</h2>
-        <p class="st-sub">Diseño SVG por plantillas locales. Se puede adjuntar a una publicación o descargar por separado.</p>
+      <div class="st-card" data-tool-view="landing" hidden>
+        <span class="ws-kicker-sm">DISEÑO DE LANDING PAGE</span>
+        <div class="st-grid-2">
+          <div>
+            <label class="st-label" for="landing-theme">Plantilla visual</label>
+            <select class="ws-select" id="landing-theme">
+              <option value="auto">Automática (según IA)</option>
+              <option value="modern">Moderna / SaaS</option>
+              <option value="editorial">Editorial minimal</option>
+              <option value="corporate">Corporativa ejecutiva</option>
+            </select>
+          </div>
+          <div>
+            <label class="st-label" for="landing-accent">Color de acento</label>
+            <input type="color" class="ws-select" id="landing-accent" value="#235acb" style="padding:4px;height:44px;cursor:pointer;">
+          </div>
+        </div>
+      </div>
+      <div class="st-card" data-tool-view="image landing" hidden>
+        <span class="ws-kicker-sm">DISEÑO COMERCIAL</span><h2 class="st-h2">Crear pieza gráfica o foto</h2>
+        <p class="st-sub">Busca fotos reales gratis (Pexels/Unsplash), genera una imagen IA (con tu clave OpenAI), usa una plantilla SVG o sube una foto.</p>
         <label class="st-label" for="visual-title">Título de la pieza</label>
         <input class="ws-select" id="visual-title" maxlength="140" placeholder="Ej. Descubre nuestro café artesanal">
           <div>
@@ -125,12 +143,21 @@
               <p id="image-prompt-text">Se generará automáticamente junto con el texto.</p>
             </div>
             <div class="st-image-actions">
-              <button type="button" class="ws-mini-btn" id="btn-new-visual">Generar / regenerar arte</button>
+              <button type="button" class="ws-mini-btn" id="btn-ai-image">✦ Generar imagen IA</button>
+              <button type="button" class="ws-mini-btn" id="btn-new-visual">Plantilla SVG</button>
               <label class="ws-mini-btn" style="cursor:pointer;">Subir foto<input type="file" id="input-upload-image" accept="image/*" hidden></label>
               <button type="button" class="ws-mini-btn danger" id="btn-remove-image">Quitar</button>
             </div>
           </div>
-        <div class="ws-action-bar"><button type="button" class="ws-btn-outline-lg" id="btn-download-visual">Descargar imagen</button></div>
+        <div class="st-media-search">
+          <label class="st-label" for="media-search-query" style="margin:0;">Buscar fotos reales (Pexels / Unsplash)</label>
+          <div class="st-media-search-row">
+            <input class="ws-select" id="media-search-query" maxlength="120" placeholder="Ej. cafetería minimalista, laptop oficina...">
+            <button type="button" class="ws-mini-btn" id="btn-search-photos">Buscar fotos</button>
+          </div>
+          <div class="st-media-results" id="media-results" hidden></div>
+        </div>
+        <div class="ws-action-bar" style="margin-top:12px;"><button type="button" class="ws-btn-outline-lg" id="btn-download-visual">Descargar imagen</button></div>
       </div>
       <div class="st-card" data-tool-view="short" hidden>
         <span class="ws-kicker-sm">VIDEO VERTICAL · 9:16</span><h2 class="st-h2">Mini short comercial</h2>
@@ -144,7 +171,7 @@
         <div class="ws-action-bar" style="margin-top:16px"><button type="button" class="ws-btn-outline-lg" id="btn-short-play">Reproducir / detener</button><button type="button" class="ws-btn-primary-lg" id="btn-short-export">Descargar video</button></div>
         <p class="st-sub" id="short-status" aria-live="polite">El video se exporta localmente; no se guarda en MySQL.</p>
       </div>
-      <div class="st-card" data-tool-view="edit" hidden><span class="ws-kicker-sm">EDICIÓN</span><h2 class="st-h2">Editor de contenido</h2>
+      <div class="st-card" data-tool-view="edit landing" hidden><span class="ws-kicker-sm">EDICIÓN</span><h2 class="st-h2">Editor de contenido</h2>
           <textarea id="input-text" class="ws-textarea-editor st-editor" rows="14" placeholder="El texto generado aparecerá aquí. Puedes modificarlo libremente; la vista previa se actualiza al instante."></textarea>
           <div class="ws-editor-statusbar">
             <span id="word-counter">0 palabras · 0 caracteres</span>
@@ -157,7 +184,7 @@
       <div class="st-card" data-tool-view="history" hidden><span class="ws-kicker-sm">HISTORIAL</span><h2 class="st-h2">Versiones de la publicación</h2>
           <div id="versions-list" class="st-versions"><p class="st-sub">Guarda el contenido para comenzar el historial de versiones.</p></div>
       </div>
-      <div class="st-card" data-tool-view="text image edit history">
+      <div class="st-card" data-tool-view="text image edit history landing">
         <div class="st-review-bar">
           <div class="st-review-hint" id="review-hint">Genera contenido para iniciar la revisión.</div>
           <div class="st-review-actions">
@@ -169,6 +196,7 @@
       </div>
       </div><!-- /st-tool-workspace -->
     </section>
+    <div class="st-splitter" id="studio-splitter" role="separator" aria-orientation="vertical" aria-label="Arrastra para redimensionar la vista previa" title="Arrastra para redimensionar la vista previa (doble clic para restablecer)" tabindex="0"></div>
     <section class="st-col st-right" aria-label="Visualización del contenido">
       <div class="st-card st-result">
         <div class="st-result-head"><div><span class="ws-kicker-sm">VISTA EN TIEMPO REAL</span><h2 class="st-h2">Visualización previa</h2></div>

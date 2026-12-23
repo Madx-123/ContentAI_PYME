@@ -44,15 +44,148 @@ function webView(text, company, image, headline, landing) {
   return `<article class="st-web" aria-label="Simulación de ${landing ? 'landing page' : 'página web'}"><div class="st-web-bar"><i></i><i></i><i></i><span>${h(toHandle(company.name))}.com${landing ? '/promo' : ''}</span></div><div class="st-web-nav"><b>${h(company.name)}</b><span>Inicio · Servicios · Contacto</span></div><div class="st-web-body">${hero}<div class="st-web-text">${textHtml(text)}</div><span class="st-ad-btn">${landing ? 'Quiero información ahora' : 'Contáctanos'}</span></div></article>`;
 }
 
+/** Extrae y valida JSON estructurado de landing page (admite bloques ```json). */
+export function parseLandingJson(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = (fenced ? fenced[1] : raw).trim();
+  if (!candidate.startsWith('{') || !candidate.endsWith('}')) return null;
+  try {
+    const parsed = JSON.parse(candidate);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    if (!parsed.headline && !parsed.benefits && !parsed.subheadline) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function safeAccent(color) {
+  return /^#[0-9a-f]{6}$/i.test(String(color || '').trim()) ? String(color).trim() : '';
+}
+
+function landingFromStructured(data, company, image, headline, options = {}) {
+  const themes = ['modern', 'editorial', 'corporate'];
+  const requestedTheme = options.theme && options.theme !== 'auto' ? options.theme : data.theme;
+  const theme = themes.includes(requestedTheme) ? requestedTheme : 'modern';
+  const accent = safeAccent(options.accent);
+  const styleAttr = accent ? ` style="--lp-accent:${accent}"` : '';
+
+  const brand = company.name || 'Tu empresa';
+  const sector = company.sector || '';
+  const eyebrow = data.eyebrow || brand;
+  const title = data.headline || headline || brand;
+  const subtitle = data.subheadline || '';
+  const cta = data.cta || 'Solicitar información';
+  const ctaNote = data.ctaNote || '';
+  const benefits = Array.isArray(data.benefits) ? data.benefits.filter(b => b && (b.title || b.description)).slice(0, 6) : [];
+  const steps = Array.isArray(data.steps) ? data.steps.filter(s => s && (s.title || s.description)).slice(0, 4) : [];
+  const testimonials = Array.isArray(data.testimonials) ? data.testimonials.filter(t => t && t.quote).slice(0, 3) : [];
+  const faq = Array.isArray(data.faq) ? data.faq.filter(f => f && f.question && f.answer).slice(0, 6) : [];
+
+  const heroMedia = image
+    ? `<div class="lp-hero-media"><img src="${h(image)}" alt="Imagen de ${h(brand)}"></div>`
+    : `<div class="lp-hero-media lp-hero-placeholder"><div><span>${h(brand)}</span><strong>${h(sector || 'Propuesta destacada')}</strong></div></div>`;
+
+  const problemHtml = (data.problem || data.problemTitle)
+    ? `<section class="lp-section lp-problem"><span class="lp-kicker">Propuesta</span>${data.problemTitle ? `<h3>${h(data.problemTitle)}</h3>` : ''}${data.problem ? `<p>${h(data.problem)}</p>` : ''}</section>`
+    : '';
+
+  const benefitsHtml = benefits.length
+    ? `<section class="lp-section"><span class="lp-kicker">Beneficios clave</span><h3>Por qué elegir ${h(brand)}</h3><div class="lp-grid">${benefits.map((b, i) => `<article class="lp-card"><span class="lp-card-num">0${i + 1}</span><h4>${h(b.title || 'Beneficio')}</h4><p>${h(b.description || '')}</p></article>`).join('')}</div></section>`
+    : '';
+
+  const stepsHtml = steps.length
+    ? `<section class="lp-section lp-section-alt"><span class="lp-kicker">Cómo funciona</span><h3>Empieza en ${steps.length} pasos</h3><div class="lp-steps">${steps.map((s, i) => `<div class="lp-step"><span class="lp-step-badge">${h(s.step || String(i + 1))}</span><div><h4>${h(s.title || `Paso ${i + 1}`)}</h4><p>${h(s.description || '')}</p></div></div>`).join('')}</div></section>`
+    : '';
+
+  const testimonialsHtml = testimonials.length
+    ? `<section class="lp-section"><span class="lp-kicker">Confianza</span><h3>Lo que dicen nuestros clientes</h3><div class="lp-testimonials">${testimonials.map(t => `<blockquote class="lp-quote"><p>“${h(t.quote)}”</p><footer><strong>${h(t.author || 'Cliente')}</strong>${t.role ? `<span>${h(t.role)}</span>` : ''}</footer></blockquote>`).join('')}</div></section>`
+    : '';
+
+  const faqHtml = faq.length
+    ? `<section class="lp-section lp-section-alt"><span class="lp-kicker">Preguntas frecuentes</span><h3>Resolvemos tus dudas</h3><div class="lp-faq">${faq.map(f => `<details><summary>${h(f.question)}</summary><p>${h(f.answer)}</p></details>`).join('')}</div></section>`
+    : '';
+
+  const closingHtml = (data.closingTitle || data.closingText)
+    ? `<section class="lp-closing"><h3>${h(data.closingTitle || `Conversa con ${brand}`)}</h3>${data.closingText ? `<p>${h(data.closingText)}</p>` : ''}<button type="button" class="st-landing-cta lp-cta-light" disabled>${h(cta)}</button></section>`
+    : '';
+
+  return `<article class="st-web st-landing lp-theme-${h(theme)}"${styleAttr} aria-label="Vista previa de landing page">
+    <div class="st-web-bar"><i></i><i></i><i></i><span>Vista previa · ${h(brand)} (${h(theme)})</span></div>
+    <header class="st-web-nav"><b>${h(brand)}</b><nav class="lp-nav-links"><span>Beneficios</span><span>Proceso</span><span>Contacto</span></nav></header>
+    <section class="lp-hero">
+      <div class="lp-hero-copy">
+        <span class="st-landing-eyebrow">${h(eyebrow)}</span>
+        <h2>${h(title)}</h2>
+        ${subtitle ? `<p class="lp-lead">${h(subtitle)}</p>` : ''}
+        <div class="lp-hero-actions"><button type="button" class="st-landing-cta" disabled>${h(cta)}</button>${ctaNote ? `<small class="lp-cta-note">${h(ctaNote)}</small>` : ''}</div>
+      </div>
+      ${heroMedia}
+    </section>
+    ${problemHtml}
+    ${benefitsHtml}
+    ${stepsHtml}
+    ${testimonialsHtml}
+    ${faqHtml}
+    ${closingHtml}
+    <footer class="st-landing-footer"><strong>${h(brand)}</strong><small>Vista previa del diseño (${h(theme)}). Los botones no envían solicitudes.</small></footer>
+  </article>`;
+}
+
 /** Vista previa según el tipo de contenido (anuncio, web, landing, correo) o canal social. */
-export function previewForFormat(format, channel, text, company, imageValue = '', headline = '') {
+function landingView(text, company, image, headline, options = {}) {
+  const structured = parseLandingJson(text);
+  if (structured) return landingFromStructured(structured, company, image, headline, options);
+
+  const clean = value => value.replace(/\*\*/g, '').trim();
+  const sections = [];
+  let title = headline || company.name || 'Tu propuesta';
+  let subtitle = '';
+  let cta = 'Solicitar información';
+  let section = { title: '', lines: [] };
+  for (const raw of text.split(/\r?\n/)) {
+    const line = clean(raw);
+    if (!line) continue;
+    const field = line.match(/^(Headline|Titular|Subheadline|Subtítulo|Botón Principal|CTA):\s*(.+)$/i);
+    if (field) {
+      if (/^(Headline|Titular)$/i.test(field[1])) title = field[2];
+      else if (/^(Subheadline|Subtítulo)$/i.test(field[1])) subtitle = field[2];
+      else cta = field[2];
+      continue;
+    }
+    if (/^#\s+/.test(line)) { title = line.replace(/^#\s+/, ''); continue; }
+    if (/^#{2,6}\s+/.test(line)) {
+      if (section.title || section.lines.length) sections.push(section);
+      const heading = line.replace(/^#{2,6}\s+/, '').replace(/^\[|\]$/g, '');
+      section = { title: /^hero\b/i.test(heading) ? '' : heading, lines: [] };
+    } else section.lines.push(line);
+  }
+  if (section.title || section.lines.length) sections.push(section);
+  const theme = ['modern', 'editorial', 'corporate'].includes(options.theme) ? options.theme : 'modern';
+  const accent = safeAccent(options.accent);
+  const styleAttr = accent ? ` style="--lp-accent:${accent}"` : '';
+  const body = sections.map(block => `<section class="st-landing-section">${block.title ? `<h3>${h(block.title)}</h3>` : ''}${block.lines.map(line => `<p>${h(line)}</p>`).join('')}</section>`).join('');
+  return `<article class="st-web st-landing lp-theme-${h(theme)}"${styleAttr} aria-label="Vista previa de landing page">
+    <div class="st-web-bar"><i></i><i></i><i></i><span>Vista previa · Landing page</span></div>
+    <header class="st-web-nav"><b>${h(company.name)}</b><span>${h(company.sector || '')}</span></header>
+    <section class="st-landing-hero"><span class="st-landing-eyebrow">${h(company.name)}</span><h2>${h(title)}</h2>${subtitle ? `<p>${h(subtitle)}</p>` : ''}
+    <button type="button" class="st-landing-cta" disabled>${h(cta)}</button>
+    ${image ? `<img src="${h(image)}" alt="Imagen de la propuesta comercial">` : ''}</section>
+    ${body || '<section class="st-landing-section"><p>Escribe o genera el contenido para ver aquí tu propuesta.</p></section>'}
+    <footer class="st-landing-footer"><strong>${h(company.name)}</strong><small>Vista previa del diseño. Los botones no envían solicitudes.</small></footer>
+  </article>`;
+}
+
+export function previewForFormat(format, channel, text, company, imageValue = '', headline = '', options = {}) {
   const image = safeImage(imageValue);
   const data = company || { name: 'Tu empresa', sector: 'Mi negocio' };
   text = String(text || '');
+  if (format === 'landing') return landingView(text, data, image, headline, options);
   if (!text.trim() && !image) return previewView(channel, text, company, imageValue);
   if (format === 'anuncio') return adView(text, data, image, headline);
   if (format === 'web' || format === 'articulo') return webView(text, data, image, headline, false);
-  if (format === 'landing') return webView(text, data, image, headline, true);
   if (format === 'correo') return email(text, data, image);
   return previewView(channel, text, company, imageValue);
 }

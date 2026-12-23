@@ -2,7 +2,7 @@ import { appRouter } from '../../app.js';
 import { ApiClient } from '../../core/ApiClient.js';
 import { escapeHtml as h } from '../../core/utils.js';
 import { notify } from '../../ui/toast.js';
-import { previewForFormat } from './previews.js';
+import { previewForFormat, parseLandingJson } from './previews.js';
 import { buildVisualDataUri } from './visualBuilder.js';
 import { safeImage } from '../../ui/media.js';
 import { ShortStudio } from './ShortStudio.js';
@@ -35,13 +35,14 @@ export default class CreatorController {
     this.imagePrompt = '';
     this.tool = 'text';
     this.generating = false;
+    this.previewWidth = null;
     this.resetPost();
     this.init();
   }
 
   $(selector) { return this.container.querySelector(selector); }
 
-  destroy() { this.shortStudio?.stop(); }
+  destroy() { this.cleanupSplitter?.(); this.shortStudio?.stop(); }
 
   resetPost() {
     this.postId = null;
@@ -185,7 +186,7 @@ export default class CreatorController {
       topic: topicInput.value.trim(),
       instructions: this.$('#input-instructions').value.trim(),
       objective: this.$('#input-objective').value,
-      channel: this.channel,
+      channel: this.format === 'landing' ? 'Web' : this.channel,
       format: this.format,
       catalogId: this.target === 'producto' || this.target === 'servicio' ? this.$('#input-target-item').value : '',
       audienceId: this.$('#input-audience').value,
@@ -211,9 +212,14 @@ export default class CreatorController {
       this.headline = res.visualHeadline || this.company.name;
       this.image = this.$('#include-visual').checked ? this.makeVisual() : '';
       this.$('#image-prompt-text').textContent = this.imagePrompt || 'Arte comercial generado.';
+      if (this.format === 'landing') {
+        const parsed = parseLandingJson(res.text);
+        const queryInput = this.$('#media-search-query');
+        if (parsed?.imageKeywords && queryInput) queryInput.value = String(parsed.imageKeywords).slice(0, 120);
+      }
       this.renderChips(res.contextSummary);
       this.renderAll();
-      this.switchTool('edit', true);
+      this.switchTool(this.format === 'landing' ? 'landing' : 'edit', true);
       notify(res.message || 'Contenido generado.', 'success');
     } catch (error) {
       notify('Error al generar: ' + error.message, 'error');
@@ -243,18 +249,24 @@ export default class CreatorController {
     const live = this.$('#live-preview');
     const short = this.tool === 'short';
     const imageOnly = this.tool === 'image';
+    const landing = this.format === 'landing' && !short && !imageOnly;
+    live.classList.toggle('st-landing-viewport', landing);
     live.hidden = short;
     live.classList.toggle('st-no-image', !this.image);
     this.$('#short-preview').hidden = !short;
     this.$('.st-state-box').hidden = short;
-    this.$('#preview-note').textContent = short ? 'Video vertical local · sin audio · exportación WebM.' : imageOnly ? 'Pieza gráfica de plantilla local o fotografía cargada.' : 'Simulación visual; no representa una publicación real en redes sociales.';
+    this.$('#preview-note').textContent = short ? 'Video vertical local · sin audio · exportación WebM.' : imageOnly ? 'Pieza gráfica de plantilla local o fotografía cargada.' : this.format === 'landing' ? 'Vista previa de landing page; no está publicada y sus botones no envían solicitudes.' : 'Simulación visual; no representa una publicación real en redes sociales.';
     if (short) { this.shortStudio?.draw(0); return; }
     if (imageOnly) {
       const image = safeImage(this.image);
       live.innerHTML = image ? `<img class="st-image-preview" src="${h(image)}" alt="Pieza gráfica comercial">` : '<div class="preview-empty"><h3>Diseño listo para crear</h3><p>Genera una pieza gráfica o sube una foto desde el panel izquierdo.</p></div>';
       return;
     }
-    live.innerHTML = previewForFormat(this.format, this.channel, this.$('#input-text').value, this.company, this.image, this.headline);
+    const landingOptions = {
+      theme: this.$('#landing-theme')?.value || 'auto',
+      accent: this.$('#landing-accent')?.value || ''
+    };
+    live.innerHTML = previewForFormat(this.format, this.channel, this.$('#input-text').value, this.company, this.image, this.headline, landingOptions);
   }
 
   renderStatus() {
@@ -288,12 +300,15 @@ export default class CreatorController {
       text: ['Generador de textos', 'Crea publicaciones, anuncios y otros textos con el contexto de tu negocio.'],
       image: ['Generador de imágenes', 'Crea diseños SVG, cambia el estilo o sube una fotografía.'],
       short: ['Mini shorts', 'Construye un video vertical de tres escenas con textos animados.'],
+      landing: ['Creador de landing page', 'Genera tu propuesta comercial, añade una imagen y edita las secciones con vista previa en tiempo real.'],
       edit: ['Editar contenido', 'Modifica el texto y revisa los cambios en tiempo real.'],
       history: ['Historial de versiones', 'Consulta y recupera versiones de la publicación actual.']
     };
     if (!labels[name]) return;
     if (this.tool === 'short' && name !== 'short') this.shortStudio?.stop();
     this.tool = name;
+    if (name === 'landing') this.setFormat('landing');
+    else if (name === 'text' && this.format === 'landing') this.setFormat(this.textFormat || 'publicacion');
     this.$('#tool-title').textContent = labels[name][0];
     this.$('#tool-description').textContent = labels[name][1];
     this.container.querySelectorAll('[data-tool]').forEach(b => {
@@ -301,6 +316,7 @@ export default class CreatorController {
       b.setAttribute('aria-pressed', String(b.dataset.tool === name));
     });
     this.container.querySelectorAll('[data-tool-view]').forEach(p => p.hidden = !p.dataset.toolView.split(' ').includes(name));
+    if (this.format === 'landing') this.$('#channel-picker').hidden = true;
     this.updatePreview();
     if (name === 'history') this.loadVersions();
     this.$('.st-left').scrollTop = 0;
@@ -334,7 +350,7 @@ export default class CreatorController {
       if (!this.postId) {
         const brief = this.brief();
         const res = await ApiClient.request('/posts', 'POST', {
-          channel: this.channel, objective: brief.objective, topic: brief.topic, text,
+          channel: brief.channel, objective: brief.objective, topic: brief.topic, text,
           image: this.image, imagePrompt: this.imagePrompt, format: this.format,
           catalogId: brief.catalogId, audienceId: brief.audienceId, campaignId: brief.campaignId,
           generationId: this.generationId, status: target
@@ -363,7 +379,142 @@ export default class CreatorController {
     }
   }
 
+  bindSplitter() {
+    const split = this.$('#studio-split');
+    const splitter = this.$('#studio-splitter');
+    const rightCol = this.$('.st-right');
+    if (!split || !splitter || !rightCol) return;
+
+    const storageKey = 'contentai.studio.previewWidth';
+    const desktopQuery = window.matchMedia('(min-width: 1081px)');
+    const MIN_PREVIEW = 320;
+    const MIN_LEFT = 320;
+
+    const readStored = () => {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        const value = raw === null ? NaN : Number(raw);
+        return Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+      } catch (_) { return null; }
+    };
+
+    const writeStored = (value) => {
+      try {
+        if (value === null) localStorage.removeItem(storageKey);
+        else localStorage.setItem(storageKey, String(value));
+      } catch (_) { /* Ignorar si storage no está disponible */ }
+    };
+
+    const getBounds = () => {
+      const splitWidth = split.getBoundingClientRect().width;
+      const splitterWidth = splitter.getBoundingClientRect().width || 14;
+      const max = Math.max(MIN_PREVIEW, Math.floor(splitWidth - splitterWidth - MIN_LEFT));
+      return { min: MIN_PREVIEW, max };
+    };
+
+    const syncAria = () => {
+      if (!desktopQuery.matches) return;
+      const { min, max } = getBounds();
+      const current = Math.round(rightCol.getBoundingClientRect().width);
+      splitter.setAttribute('aria-valuemin', String(min));
+      splitter.setAttribute('aria-valuemax', String(max));
+      splitter.setAttribute('aria-valuenow', String(Math.max(min, Math.min(max, current))));
+    };
+
+    const applyWidth = (value, clamp = true) => {
+      if (!desktopQuery.matches || value === null) {
+        split.style.removeProperty('--st-preview-width');
+        syncAria();
+        return null;
+      }
+      const { min, max } = getBounds();
+      const next = clamp ? Math.max(min, Math.min(max, Math.round(value))) : Math.round(value);
+      split.style.setProperty('--st-preview-width', `${next}px`);
+      syncAria();
+      return next;
+    };
+
+    this.previewWidth = readStored();
+    if (this.previewWidth !== null) applyWidth(this.previewWidth);
+    else syncAria();
+
+    let dragState = null;
+
+    splitter.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !desktopQuery.matches) return;
+      e.preventDefault();
+      splitter.focus({ preventScroll: true });
+      dragState = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startWidth: rightCol.getBoundingClientRect().width
+      };
+      split.classList.add('is-resizing');
+      try { splitter.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    splitter.addEventListener('pointermove', (e) => {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const delta = dragState.startX - e.clientX;
+      this.previewWidth = applyWidth(dragState.startWidth + delta);
+    });
+
+    const endDrag = (e) => {
+      if (!dragState || (e.pointerId !== undefined && e.pointerId !== dragState.pointerId)) return;
+      const pointerId = dragState.pointerId;
+      dragState = null;
+      split.classList.remove('is-resizing');
+      try {
+        if (splitter.hasPointerCapture(pointerId)) splitter.releasePointerCapture(pointerId);
+      } catch (_) {}
+      if (this.previewWidth !== null) writeStored(this.previewWidth);
+    };
+
+    splitter.addEventListener('pointerup', endDrag);
+    splitter.addEventListener('pointercancel', endDrag);
+
+    splitter.addEventListener('dblclick', () => {
+      this.previewWidth = null;
+      applyWidth(null);
+      writeStored(null);
+    });
+
+    splitter.addEventListener('keydown', (e) => {
+      if (!desktopQuery.matches) return;
+      const step = e.shiftKey ? 60 : 24;
+      const current = this.previewWidth ?? rightCol.getBoundingClientRect().width;
+      const { min, max } = getBounds();
+      let next = null;
+      if (e.key === 'ArrowLeft') next = current + step;
+      else if (e.key === 'ArrowRight') next = current - step;
+      else if (e.key === 'Home') next = min;
+      else if (e.key === 'End') next = max;
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        this.previewWidth = null;
+        applyWidth(null);
+        writeStored(null);
+        return;
+      } else return;
+      e.preventDefault();
+      this.previewWidth = applyWidth(next);
+      writeStored(this.previewWidth);
+    });
+
+    const handleResize = () => {
+      if (!desktopQuery.matches) {
+        split.style.removeProperty('--st-preview-width');
+        return;
+      }
+      if (this.previewWidth !== null) applyWidth(this.previewWidth);
+      else syncAria();
+    };
+    window.addEventListener('resize', handleResize);
+    this.cleanupSplitter = () => window.removeEventListener('resize', handleResize);
+  }
+
   bind() {
+    this.bindSplitter();
     this.$('#target-tabs').addEventListener('click', e => {
       const b = e.target.closest('[data-target]');
       if (!b) return;
@@ -446,6 +597,79 @@ export default class CreatorController {
       notify('Mockup visual actualizado (simulación, no es imagen generada por IA).', 'info');
     });
     this.$('#btn-remove-image').addEventListener('click', () => { this.image = ''; this.imagePrompt = ''; this.$('#image-prompt-text').textContent = 'Sin pieza gráfica adjunta.'; this.renderAll(); });
+    this.$('#landing-theme')?.addEventListener('change', () => this.updatePreview());
+    this.$('#landing-accent')?.addEventListener('input', () => this.updatePreview());
+    this.$('#btn-ai-image')?.addEventListener('click', async () => {
+      const btn = this.$('#btn-ai-image');
+      const prompt = this.$('#visual-title').value.trim() || this.imagePrompt || this.$('#input-topic').value.trim() || this.company.name;
+      btn.disabled = true;
+      const original = btn.textContent;
+      btn.textContent = 'Generando…';
+      try {
+        const res = await ApiClient.generateImage(prompt);
+        if (!res.configured || !res.url) {
+          notify(res.message || 'Configura OPENAI_API_KEY en Configuración para generar imágenes IA.', 'info');
+          return;
+        }
+        this.image = res.url;
+        this.imagePrompt = prompt;
+        this.$('#image-prompt-text').textContent = `Imagen IA generada (${res.model || 'OpenAI'}).`;
+        this.renderAll();
+        notify(res.message || 'Imagen generada con IA.', 'success');
+      } catch (error) {
+        notify(error.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = original;
+      }
+    });
+    this.$('#btn-search-photos')?.addEventListener('click', async () => {
+      const btn = this.$('#btn-search-photos');
+      const queryInput = this.$('#media-search-query');
+      const grid = this.$('#media-results');
+      const query = (queryInput.value.trim() || this.selectedItem()?.nombre || this.company.sector || this.company.name || '').trim();
+      if (!query) { notify('Escribe palabras clave para buscar fotos.', 'error'); return; }
+      queryInput.value = query;
+      btn.disabled = true;
+      const original = btn.textContent;
+      btn.textContent = 'Buscando…';
+      try {
+        const res = await ApiClient.searchMedia(query, 6);
+        if (!res.configured) {
+          grid.hidden = true;
+          grid.innerHTML = '';
+          notify(res.message || 'Configura una clave gratis de Pexels o Unsplash en Configuración.', 'info');
+          return;
+        }
+        const items = res.items || [];
+        if (!items.length) {
+          grid.hidden = true;
+          grid.innerHTML = '';
+          notify(res.message || 'Sin resultados para esa búsqueda.', 'info');
+          return;
+        }
+        grid.innerHTML = items.map((item, idx) => `<button type="button" class="st-media-thumb" data-media-idx="${idx}" title="${h(item.alt || item.author)}"><img src="${h(safeImage(item.thumb))}" alt="${h(item.alt || 'Foto sugerida')}" loading="lazy"></button>`).join('');
+        grid.hidden = false;
+        this.mediaSearchItems = items;
+        notify(res.message || 'Selecciona una foto para aplicarla.', 'success');
+      } catch (error) {
+        notify(error.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = original;
+      }
+    });
+    this.$('#media-results')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-media-idx]');
+      if (!btn) return;
+      const item = (this.mediaSearchItems || [])[Number(btn.dataset.mediaIdx)];
+      if (!item?.url) return;
+      this.image = item.url;
+      this.imagePrompt = `Foto de ${item.author || item.source} (${item.source})`;
+      this.$('#image-prompt-text').textContent = this.imagePrompt;
+      this.renderAll();
+      notify('Foto aplicada a la vista previa.', 'success');
+    });
     this.$('#input-upload-image').addEventListener('change', async e => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -486,6 +710,7 @@ export default class CreatorController {
   }
 
   setFormat(format) {
+    if (format !== 'landing') this.textFormat = format;
     this.format = format;
     this.container.querySelectorAll('#format-grid .st-format').forEach(b => b.classList.toggle('active', b.dataset.format === format));
     this.updatePreview();

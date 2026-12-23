@@ -322,6 +322,15 @@
           </div>
         </div>
 
+        <!-- Banco de fotos reales (Pexels / Unsplash) -->
+        <div class="adm-api-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px;">
+            <strong>Fotos reales gratis (Pexels / Unsplash · Global en <code>.env</code>)</strong>
+            <span class="adm-badge adm-badge-muted" id="status-media-key">Sin clave en .env</span>
+          </div>
+          <p style="font-size:12px;color:#667085;margin:0;">Configúralo de forma global en el archivo <code>.env</code> del servidor (<code>PEXELS_API_KEY</code> o <code>UNSPLASH_API_KEY</code>), sin cambios en la base de datos. Si el cliente agrega su <code>OPENAI_API_KEY</code> arriba, también se habilita la generación de imágenes IA.</p>
+        </div>
+
         <div style="display:flex;justify-content:flex-end;margin-top:16px;">
           <button type="button" class="adm-btn adm-btn-primary" id="btn-save-ai-section">Guardar preferencias y configuración IA</button>
         </div>

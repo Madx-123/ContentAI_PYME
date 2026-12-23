@@ -3,7 +3,7 @@ import { ApiClient } from '../../core/ApiClient.js';
 import { escapeHtml as h } from '../../core/utils.js';
 import { safeImage } from '../../ui/media.js';
 import { notify } from '../../ui/toast.js';
-import { previewView } from '../creator/previews.js';
+import { previewForFormat } from '../creator/previews.js';
 
 export default class LibraryController {
   constructor(container) {
@@ -280,7 +280,7 @@ export default class LibraryController {
       this.activeModalPost.text = text;
       this.activeModalPost.status = 'draft';
       this.container.querySelector('#modal-post-text').textContent = text;
-      this.container.querySelector('#modal-live-preview').innerHTML = previewView(this.activeModalPost.channel,text,this.companyData,safeImage(this.activeModalPost.image));
+      this.container.querySelector('#modal-live-preview').innerHTML = previewForFormat(this.activeModalPost.format,this.activeModalPost.channel,text,this.companyData,this.activeModalPost.image);
       await this.loadVersions(this.activeModalPost.id);
       await this.init();
       notify('Nueva versión guardada. El contenido vuelve a borrador.', 'success');
@@ -326,7 +326,7 @@ export default class LibraryController {
     }
 
     const simContainer = this.container.querySelector('#modal-live-preview');
-    simContainer.innerHTML = previewView(post.channel, post.text, this.companyData, imgUrl);
+    simContainer.innerHTML = previewForFormat(post.format, post.channel, post.text, this.companyData, imgUrl);
 
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');

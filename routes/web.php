@@ -37,6 +37,8 @@ $routes = [
     '/marca' => ['GET' => [MarcaController::class,'ver'], 'POST' => [MarcaController::class,'guardar']],
     '/generar' => ['POST' => [GeneracionController::class,'generar']],
     '/generar/configuracion' => ['GET' => [GeneracionController::class,'configuracion']],
+    '/media/buscar' => ['POST' => [GeneracionController::class,'buscarMedia']],
+    '/media/generar-imagen' => ['POST' => [GeneracionController::class,'generarImagen']],
     '/posts' => ['GET' => [PostController::class,'obtenerPosts'], 'POST' => [PostController::class,'guardarPost']],
     '/posts/imagen' => ['POST' => [PostController::class,'subirImagen']],
     '/posts/editar' => ['POST' => [PostController::class,'editar']],
