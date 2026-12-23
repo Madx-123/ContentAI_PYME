@@ -258,7 +258,7 @@
             <p>Conserva tus publicaciones como borradores o aprobadas y encuéntralas mediante búsqueda y filtros.</p>
             <span class="lpv-feature-detail">Borradores · Aprobadas</span>
           </article>
-          
+
         </div>
       </div>
     </section>
@@ -278,35 +278,35 @@
           <span class="lpv-team-satellite lpv-satellite-c" aria-hidden="true"></span>
           <div class="lpv-person lpv-person-1">
             <span class="lpv-person-bubble">
-              <img src="./assets/images/equipo/maddox_v2.png" alt="Fotografía de Maddox">
+              <img src="./assets/images/equipo/maddox.png" alt="Fotografía de Maddox">
             </span>
             <strong>Maddox</strong>
           </div>
 
           <div class="lpv-person lpv-person-2">
             <span class="lpv-person-bubble">
-              <img src="./assets/images/equipo/brayam_v2.png" alt="Fotografía de Brayam">
+              <img src="./assets/images/equipo/brayam.png" alt="Fotografía de Brayam">
             </span>
             <strong>Brayam</strong>
           </div>
 
           <div class="lpv-person lpv-person-3">
             <span class="lpv-person-bubble">
-              <img src="./assets/images/equipo/uriel_v2.png" alt="Fotografía de Uriel">
+              <img src="./assets/images/equipo/uriel.png" alt="Fotografía de Uriel">
             </span>
             <strong>Uriel</strong>
           </div>
 
           <div class="lpv-person lpv-person-4">
             <span class="lpv-person-bubble">
-              <img src="./assets/images/equipo/samuel_v2.png" alt="Fotografía de Samuel">
+              <img src="./assets/images/equipo/samuel.png" alt="Fotografía de Samuel">
             </span>
             <strong>Samuel</strong>
           </div>
 
           <div class="lpv-person lpv-person-5">
             <span class="lpv-person-bubble">
-              <img src="./assets/images/equipo/justyn_v2.png" alt="Fotografía de Justyn">
+              <img src="./assets/images/equipo/justyn.png" alt="Fotografía de Justyn">
             </span>
             <strong>Justyn</strong>
           </div>
