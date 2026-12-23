@@ -51,6 +51,7 @@
         <a href="#muestras" data-lpv-scroll="muestras">Contenido</a>
         <a href="#aplicacion" data-lpv-scroll="aplicacion">La aplicación</a>
         <a href="#nosotros" data-lpv-scroll="nosotros">Nosotros</a>
+        <a href="{{ asset('documentos/Articulo_ContentAI-PYMES.pdf') }}" target="_blank" rel="noopener" aria-label="Artículo en PDF (abre en otra pestaña)">Artículo</a>
       </nav>
       <div class="lpv-nav-actions">
         <button class="lpv-login" id="btn-login" type="button">Ingresar</button>

@@ -44,8 +44,10 @@ test('imports JavaScript relativos son archivos existentes', () => {
   }
 });
 
-test('landing y JavaScript originales permanecen intactos', () => {
-  assert.equal(sha256(readFileSync(join(views,'modules/landing/landing.blade.php'))), '57969c42791ff06f6495fd29dfbbd8e0bdb4f85e5da1e40d830d0f2748ec5216');
+test('landing enlaza el artículo público y conserva su controlador', () => {
+  const landing = readFileSync(join(views,'modules/landing/landing.blade.php'), 'utf8');
+  assert.ok(landing.includes("asset('documentos/Articulo_ContentAI-PYMES.pdf')"));
+  assert.equal(readFileSync(join(front,'documentos/Articulo_ContentAI-PYMES.pdf')).subarray(0, 5).toString(), '%PDF-');
   assert.equal(sha256(readFileSync(join(front,'js/modules/landing/LandingController.js'))), '73617a4a81696efa00da614a76b87ece4f7ec28d5dea61375608cf0ea2885f57');
   const landingCss = readFileSync(join(front,'css/modules/landing/styles.css'), 'utf8');
   assert.match(landingCss, /\.lpv-hero/);

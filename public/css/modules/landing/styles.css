@@ -306,7 +306,7 @@
   .lpv-header-wrap { top:11px; }
   .lpv-header { min-height:61px; gap:9px; width:calc(100% - 18px); padding:8px 10px 8px 13px; }
   .lpv-header.lpv-header-compact { width:calc(100% - 18px); }
-  .lpv-nav { display:none; }
+  .lpv-nav a[data-lpv-scroll] { display:none; }
   .lpv-brand-sign { width:33px; height:33px; font-size:20px; }
   .lpv-brand-word { font-size:16px; }
   .lpv-nav-actions { margin-left:auto; }

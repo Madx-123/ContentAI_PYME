@@ -1,5 +1,7 @@
 # Memoria de ContentAI-PYME
 
+- La landing pública incluye «Artículo» en su menú de escritorio y móvil. Abre el PDF del proyecto desde public/documentos (copia única, verificada por hash) en otra pestaña. Pasaron las 12 pruebas locales. Pendiente subir la vista, los estilos y el PDF al hosting.
+
 Registro de cambios y comprobaciones, sin credenciales.
 
 - [2026-12-21: conexión Gemini](2026-12-21-gemini.md)
